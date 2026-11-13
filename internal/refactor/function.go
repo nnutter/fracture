@@ -5,12 +5,128 @@ import (
 	"go/token"
 )
 
+//constable:nonmutating
+func functionHasBody(fn *ast.FuncDecl) bool {
+	if fn == nil {
+		return false
+	}
+	return fn.Body != nil
+}
+
+//constable:nonmutating
+func functionHasStatements(fn *ast.FuncDecl) bool {
+	if fn == nil {
+		return false
+	}
+	if !functionHasBody(fn) {
+		return false
+	}
+	return len(fn.Body.List) > 0
+}
+
+//constable:nonmutating
+func isExtractableFunction(fn *ast.FuncDecl) bool {
+	if fn == nil {
+		return false
+	}
+	if fn.Name == nil {
+		return false
+	}
+	return functionHasStatements(fn)
+}
+
+//constable:nonmutating
+func callNamesFunction(call *ast.CallExpr, name string) bool {
+	switch fun := call.Fun.(type) {
+	case *ast.Ident:
+		return fun.Name == name
+	case *ast.SelectorExpr:
+		if fun.Sel == nil {
+			return false
+		}
+		return fun.Sel.Name == name
+	}
+	return false
+}
+
+//constable:nonmutating
+func functionNamesByPresence(funcs, other map[string]*ast.FuncDecl, present bool) []string {
+	var names []string
+	for name := range funcs {
+		if _, ok := other[name]; ok == present {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+//constable:nonmutating
+func replacesBlockWithCall(before, after *ast.FuncDecl, name string, hash uint64, length int) bool {
+	if before == nil {
+		return false
+	}
+	if after == nil {
+		return false
+	}
+	if !containsCall(after, name) {
+		return false
+	}
+	if containsCall(before, name) {
+		return false
+	}
+	if !containsBlock(before.Body.List, hash, length) {
+		return false
+	}
+	return !containsBlock(after.Body.List, hash, length)
+}
+
+//constable:nonmutating
+func inlinedStatementRun(before, after *ast.FuncDecl, name string, hash uint64, length int) []ast.Stmt {
+	if before == nil {
+		return nil
+	}
+	if after == nil {
+		return nil
+	}
+	if !functionHasBody(before) || !functionHasBody(after) {
+		return nil
+	}
+	if !containsCall(before, name) {
+		return nil
+	}
+	if containsCall(after, name) {
+		return nil
+	}
+	run := findStmtRun(after.Body.List, hash, length)
+	if run == nil {
+		return nil
+	}
+	if containsBlock(before.Body.List, hash, length) {
+		return nil
+	}
+	return run
+}
+
+//constable:nonmutating
+func statementRunLine(fset *token.FileSet, run []ast.Stmt) int {
+	if len(run) == 0 {
+		return 0
+	}
+	if run[0] == nil {
+		return 0
+	}
+	return posLine(fset, run[0].Pos())
+}
+
 // containsCall reports whether a function body calls simpleName, either as
 // f() or x.f().
 //
 //constable:nonmutating
 func containsCall(fn *ast.FuncDecl, simpleName string) bool {
-	if fn == nil || fn.Body == nil || simpleName == "" {
+	if !functionHasBody(fn) {
+		return false
+	}
+	if simpleName == "" {
 		return false
 	}
 	found := false
@@ -22,17 +138,9 @@ func containsCall(fn *ast.FuncDecl, simpleName string) bool {
 		if !ok {
 			return true
 		}
-		switch fun := call.Fun.(type) {
-		case *ast.Ident:
-			if fun.Name == simpleName {
-				found = true
-				return false
-			}
-		case *ast.SelectorExpr:
-			if fun.Sel != nil && fun.Sel.Name == simpleName {
-				found = true
-				return false
-			}
+		if callNamesFunction(call, simpleName) {
+			found = true
+			return false
 		}
 		return true
 	})
@@ -88,22 +196,15 @@ func detectExtractFunction(
 	afterFset *token.FileSet,
 	beforeFuncs, afterFuncs map[string]*ast.FuncDecl,
 ) []Refactoring {
-	var newNames []string
-	for name := range afterFuncs {
-		if _, ok := beforeFuncs[name]; !ok {
-			newNames = append(newNames, name)
-		}
-	}
-	var common []string
-	for name := range beforeFuncs {
-		if _, ok := afterFuncs[name]; ok {
-			common = append(common, name)
-		}
-	}
+	newNames := functionNamesByPresence(afterFuncs, beforeFuncs, false)
+	common := functionNamesByPresence(beforeFuncs, afterFuncs, true)
 	var out []Refactoring
 	for _, newQualified := range newNames {
 		newFn := afterFuncs[newQualified]
-		if newFn == nil || newFn.Name == nil || newFn.Body == nil || len(newFn.Body.List) == 0 {
+		if newFn == nil {
+			continue
+		}
+		if !isExtractableFunction(newFn) {
 			continue
 		}
 		newBody := newFn.Body.List
@@ -112,20 +213,10 @@ func detectExtractFunction(
 		for _, src := range common {
 			beforeSrc := beforeFuncs[src]
 			afterSrc := afterFuncs[src]
-			if beforeSrc == nil || afterSrc == nil ||
-				beforeSrc.Body == nil || afterSrc.Body == nil {
+			if !functionHasBody(beforeSrc) || !functionHasBody(afterSrc) {
 				continue
 			}
-			if !containsCall(afterSrc, newSimple) {
-				continue
-			}
-			if containsCall(beforeSrc, newSimple) {
-				continue
-			}
-			if !containsBlock(beforeSrc.Body.List, newHash, len(newBody)) {
-				continue
-			}
-			if containsBlock(afterSrc.Body.List, newHash, len(newBody)) {
+			if !replacesBlockWithCall(beforeSrc, afterSrc, newSimple, newHash, len(newBody)) {
 				continue
 			}
 			out = append(out, ExtractFunction{
@@ -145,22 +236,15 @@ func detectInlineFunction(
 	afterFset *token.FileSet,
 	beforeFuncs, afterFuncs map[string]*ast.FuncDecl,
 ) []Refactoring {
-	var deleted []string
-	for name := range beforeFuncs {
-		if _, ok := afterFuncs[name]; !ok {
-			deleted = append(deleted, name)
-		}
-	}
-	var common []string
-	for name := range beforeFuncs {
-		if _, ok := afterFuncs[name]; ok {
-			common = append(common, name)
-		}
-	}
+	deleted := functionNamesByPresence(beforeFuncs, afterFuncs, false)
+	common := functionNamesByPresence(beforeFuncs, afterFuncs, true)
 	var out []Refactoring
 	for _, delQualified := range deleted {
 		delFn := beforeFuncs[delQualified]
-		if delFn == nil || delFn.Body == nil || len(delFn.Body.List) == 0 {
+		if delFn == nil {
+			continue
+		}
+		if !functionHasStatements(delFn) {
 			continue
 		}
 		delBody := delFn.Body.List
@@ -169,27 +253,11 @@ func detectInlineFunction(
 		for _, target := range common {
 			beforeT := beforeFuncs[target]
 			afterT := afterFuncs[target]
-			if beforeT == nil || afterT == nil ||
-				beforeT.Body == nil || afterT.Body == nil {
-				continue
-			}
-			if !containsCall(beforeT, delSimple) {
-				continue
-			}
-			if containsCall(afterT, delSimple) {
-				continue
-			}
-			run := findStmtRun(afterT.Body.List, delHash, len(delBody))
+			run := inlinedStatementRun(beforeT, afterT, delSimple, delHash, len(delBody))
 			if run == nil {
 				continue
 			}
-			if containsBlock(beforeT.Body.List, delHash, len(delBody)) {
-				continue
-			}
-			line := 0
-			if len(run) > 0 && run[0] != nil {
-				line = posLine(afterFset, run[0].Pos())
-			}
+			line := statementRunLine(afterFset, run)
 			out = append(out, InlineFunction{
 				File:            path,
 				TargetFunction:  target,
