@@ -3,8 +3,8 @@ package gitchange
 import (
 	"testing"
 
-	"github.com/go-git/go-git/v5"
-	"github.com/go-git/go-git/v5/plumbing/format/index"
+	"github.com/go-git/go-git/v6"
+	"github.com/go-git/go-git/v6/plumbing/format/index"
 	"github.com/stretchr/testify/require"
 )
 

@@ -16,7 +16,7 @@ import (
 	"io"
 
 	charmfang "charm.land/fang/v2"
-	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v6"
 	"github.com/spf13/cobra"
 
 	"github.com/nnutter/intent/internal/gitchange"
@@ -259,8 +259,7 @@ func writeJSON(
 // directories are walked so --repo . still works from a subdirectory.
 func openRepository(path string) (*git.Repository, error) {
 	repo, err := git.PlainOpenWithOptions(path, &git.PlainOpenOptions{
-		DetectDotGit:          true,
-		EnableDotGitCommonDir: true,
+		DetectDotGit: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("open repository at %q: %w", path, err)

@@ -4,17 +4,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-git/go-billy/v5/memfs"
-	"github.com/go-git/go-billy/v5/util"
-	"github.com/go-git/go-git/v5"
-	"github.com/go-git/go-git/v5/plumbing/object"
-	"github.com/go-git/go-git/v5/storage/memory"
+	"github.com/go-git/go-billy/v6/memfs"
+	"github.com/go-git/go-billy/v6/util"
+	"github.com/go-git/go-git/v6"
+	"github.com/go-git/go-git/v6/plumbing/object"
+	"github.com/go-git/go-git/v6/storage/memory"
 	"github.com/stretchr/testify/require"
 )
 
 func initMemRepo(t *testing.T) *git.Repository {
 	t.Helper()
-	repo, err := git.Init(memory.NewStorage(), memfs.New())
+	repo, err := git.Init(memory.NewStorage(), git.WithWorkTree(memfs.New()))
 	require.NoError(t, err)
 	return repo
 }
@@ -42,7 +42,7 @@ func writeFile(t *testing.T, repo *git.Repository, path, content string) {
 	t.Helper()
 	wt, err := repo.Worktree()
 	require.NoError(t, err)
-	require.NoError(t, util.WriteFile(wt.Filesystem, path, []byte(content), 0o644))
+	require.NoError(t, util.WriteFile(wt.Filesystem(), path, []byte(content), 0o644))
 }
 
 func TestWorktreeChangesModified(t *testing.T) {
