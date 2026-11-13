@@ -58,6 +58,12 @@ for _, r := range findings {
 - Trivial `x` / `42` variable extracts are ignored to reduce noise.
 - Param-renamed function extracts may miss.
 
+## Releases
+
+Push a `v*` tag to cut a release.
+The Release workflow builds `intent` for Linux and macOS on `amd64` and `arm64`, attaches the archives and `checksums.txt` to a draft GitHub release, and publishes it; publishing then updates the `intent` formula in `nnutter/homebrew-tap` via the Update Tap workflow.
+Tag `master`, never a feature branch.
+
 ## Checks
 
 ```sh
