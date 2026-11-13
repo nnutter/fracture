@@ -1,7 +1,6 @@
 package gitchange
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"slices"
@@ -57,7 +56,7 @@ func checkUnmerged(status git.Status) error {
 		if fs == nil {
 			continue
 		}
-		if fs.Staging == git.UpdatedButUnmerged || fs.Worktree == git.UpdatedButUnmerged {
+		if isUnmergedStatus(fs) {
 			return fmt.Errorf("unmerged path %q: resolve conflicts before observing", path)
 		}
 	}
@@ -139,56 +138,24 @@ func stagedChangesFrom(
 	idx *index.Index,
 	repo *git.Repository,
 ) ([]refactor.FileChange, error) {
-	byName := make(map[string]*index.Entry, len(idx.Entries))
-	for _, e := range idx.Entries {
-		if e == nil {
-			continue
-		}
-		if e.Stage != 0 {
-			return nil, fmt.Errorf("unmerged path %q: resolve conflicts before observing", e.Name)
-		}
-		byName[e.Name] = e
+	byName, err := stagedEntriesByName(idx)
+	if err != nil {
+		return nil, err
 	}
 	var out []refactor.FileChange
 	for path, fs := range status {
-		if !isGoFile(path) || fs == nil {
+		if !isGoFile(path) {
 			continue
 		}
-		switch fs.Staging {
-		case git.Deleted:
-			before, err := readHeadFileNil(head, path)
-			if err != nil {
-				return nil, err
-			}
-			if before == nil {
-				continue
-			}
-			out = append(out, refactor.FileChange{Path: path, After: nil, Before: before})
-		case git.Modified, git.Added, git.Copied:
-			entry, ok := byName[path]
-			if !ok || entry.IntentToAdd {
-				// No staged content (intent-to-add records only the
-				// future path, like `git diff --cached` showing nothing).
-				continue
-			}
-			if !isStagedFile(entry.Mode) {
-				continue
-			}
-			after, err := readStagedBlob(repo, entry.Hash)
-			if err != nil {
-				return nil, fmt.Errorf("read staged %q: %w", path, err)
-			}
-			before, err := readHeadFileNil(head, path)
-			if err != nil {
-				return nil, err
-			}
-			if len(before) > 0 && len(after) > 0 && bytes.Equal(before, after) {
-				continue
-			}
-			out = append(out, refactor.FileChange{Path: path, Before: before, After: after})
-		default:
-			// Unmodified and untracked paths have no staged content.
+		if fs == nil {
 			continue
+		}
+		fc, ok, err := stagedFileChange(path, fs, head, byName, repo)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			out = append(out, fc)
 		}
 	}
 	slices.SortFunc(out, func(a, b refactor.FileChange) int {
@@ -202,9 +169,81 @@ func stagedChangesFrom(
 //
 //constable:nonmutating
 func isStagedFile(mode filemode.FileMode) bool {
-	return mode == filemode.Regular ||
-		mode == filemode.Deprecated ||
-		mode == filemode.Executable
+	switch mode {
+	case filemode.Regular, filemode.Deprecated, filemode.Executable:
+		return true
+	default:
+		return false
+	}
+}
+
+//constable:nonmutating
+func isUnmergedStatus(fs *git.FileStatus) bool {
+	if fs.Staging == git.UpdatedButUnmerged {
+		return true
+	}
+	return fs.Worktree == git.UpdatedButUnmerged
+}
+
+//constable:nonmutating
+func stagedEntriesByName(idx *index.Index) (map[string]*index.Entry, error) {
+	byName := make(map[string]*index.Entry, len(idx.Entries))
+	for _, e := range idx.Entries {
+		if e == nil {
+			continue
+		}
+		if e.Stage != 0 {
+			return nil, fmt.Errorf("unmerged path %q: resolve conflicts before observing", e.Name)
+		}
+		byName[e.Name] = e
+	}
+	return byName, nil
+}
+
+//constable:nonmutating
+func stagedFileChange(path string, fs *git.FileStatus, head *object.Commit, byName map[string]*index.Entry, repo *git.Repository) (refactor.FileChange, bool, error) {
+	switch fs.Staging {
+	case git.Deleted:
+		before, err := readHeadFileNil(head, path)
+		if err != nil {
+			return refactor.FileChange{}, false, err
+		}
+		if before == nil {
+			return refactor.FileChange{}, false, nil
+		}
+		return refactor.FileChange{Path: path, Before: before}, true, nil
+	case git.Modified, git.Added, git.Copied:
+		return stagedContentChange(path, head, byName[path], repo)
+	default:
+		// Unmodified and untracked paths have no staged content.
+		return refactor.FileChange{}, false, nil
+	}
+}
+
+//constable:nonmutating
+func stagedContentChange(path string, head *object.Commit, entry *index.Entry, repo *git.Repository) (refactor.FileChange, bool, error) {
+	if entry == nil {
+		return refactor.FileChange{}, false, nil
+	}
+	if entry.IntentToAdd {
+		// Intent-to-add records only the future path, not staged content.
+		return refactor.FileChange{}, false, nil
+	}
+	if !isStagedFile(entry.Mode) {
+		return refactor.FileChange{}, false, nil
+	}
+	after, err := readStagedBlob(repo, entry.Hash)
+	if err != nil {
+		return refactor.FileChange{}, false, fmt.Errorf("read staged %q: %w", path, err)
+	}
+	before, err := readHeadFileNil(head, path)
+	if err != nil {
+		return refactor.FileChange{}, false, err
+	}
+	if sameNonemptyContents(before, after) {
+		return refactor.FileChange{}, false, nil
+	}
+	return refactor.FileChange{Path: path, Before: before, After: after}, true, nil
 }
 
 //constable:nonmutating
