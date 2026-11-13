@@ -25,7 +25,13 @@ func f(a, b int) {
 	require.NoError(t, err)
 	found := false
 	for _, r := range got {
-		if e, ok := r.(ExtractVariable); ok && e.VarName == "sum" && e.Function == "f" {
+		if e, ok := r.(ExtractVariable); ok {
+			if e.VarName != "sum" {
+				continue
+			}
+			if e.Function != "f" {
+				continue
+			}
 			require.Equal(t, 4, e.Line())
 			found = true
 		}
@@ -52,7 +58,10 @@ func f(a, b int) {
 	require.NoError(t, err)
 	found := false
 	for _, r := range got {
-		if e, ok := r.(InlineVariable); ok && e.VarName == "sum" {
+		if e, ok := r.(InlineVariable); ok {
+			if e.VarName != "sum" {
+				continue
+			}
 			require.Equal(t, 4, e.Line())
 			found = true
 		}

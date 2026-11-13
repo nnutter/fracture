@@ -1,6 +1,7 @@
 package refactor
 
 import (
+	"cmp"
 	"go/ast"
 	"go/token"
 	"slices"
@@ -27,35 +28,7 @@ func detectRenames(
 		}
 		out = append(out, detectRenamesInFunc(path, afterFset, name, beforeFn, afterFn)...)
 	}
-	slices.SortFunc(out, func(a, b Refactoring) int {
-		ra, oka := a.(RenameVariable)
-		rb, okb := b.(RenameVariable)
-		if !oka || !okb {
-			return 0
-		}
-		if ra.Function != rb.Function {
-			if ra.Function < rb.Function {
-				return -1
-			}
-			return 1
-		}
-		if ra.AfterLine != rb.AfterLine {
-			return ra.AfterLine - rb.AfterLine
-		}
-		if ra.BeforeName != rb.BeforeName {
-			if ra.BeforeName < rb.BeforeName {
-				return -1
-			}
-			return 1
-		}
-		if ra.AfterName != rb.AfterName {
-			if ra.AfterName < rb.AfterName {
-				return -1
-			}
-			return 1
-		}
-		return 0
-	})
+	slices.SortFunc(out, compareRenames)
 	return out
 }
 
@@ -68,29 +41,15 @@ func detectRenamesInFunc(
 ) []Refactoring {
 	beforeSingles := singletons(collectVarGroups(beforeFn))
 	afterSingles := singletons(collectVarGroups(afterFn))
-	if len(beforeSingles) == 0 || len(afterSingles) == 0 {
+	if len(beforeSingles) == 0 {
+		return nil
+	}
+	if len(afterSingles) == 0 {
 		return nil
 	}
 
-	var removed []*varDef
-	for name, d := range beforeSingles {
-		if _, ok := afterSingles[name]; !ok {
-			removed = append(removed, d)
-		}
-	}
-	var added []*varDef
-	for name, d := range afterSingles {
-		if _, ok := beforeSingles[name]; !ok {
-			added = append(added, d)
-		}
-	}
-	if len(removed) == 0 || len(added) == 0 {
-		return nil
-	}
-
-	slices.SortFunc(removed, func(a, b *varDef) int { return a.order - b.order })
-	slices.SortFunc(added, func(a, b *varDef) int { return a.order - b.order })
-
+	removed := absentVariableDefinitions(beforeSingles, afterSingles)
+	added := absentVariableDefinitions(afterSingles, beforeSingles)
 	used := make(map[*varDef]bool, len(added))
 	var out []Refactoring
 	for _, r := range removed {
@@ -113,6 +72,40 @@ func detectRenamesInFunc(
 		}
 	}
 	return out
+}
+
+//constable:nonmutating
+func compareRenames(a, b Refactoring) int {
+	ra, oka := a.(RenameVariable)
+	if !oka {
+		return 0
+	}
+	rb, okb := b.(RenameVariable)
+	if !okb {
+		return 0
+	}
+	if ra.Function != rb.Function {
+		return cmp.Compare(ra.Function, rb.Function)
+	}
+	if ra.AfterLine != rb.AfterLine {
+		return ra.AfterLine - rb.AfterLine
+	}
+	if ra.BeforeName != rb.BeforeName {
+		return cmp.Compare(ra.BeforeName, rb.BeforeName)
+	}
+	return cmp.Compare(ra.AfterName, rb.AfterName)
+}
+
+//constable:nonmutating
+func absentVariableDefinitions(defs, other map[string]*varDef) []*varDef {
+	var absent []*varDef
+	for name, d := range defs {
+		if _, ok := other[name]; !ok {
+			absent = append(absent, d)
+		}
+	}
+	slices.SortFunc(absent, func(a, b *varDef) int { return a.order - b.order })
+	return absent
 }
 
 // renameCompatible checks local signatures without requiring the rest of

@@ -18,7 +18,10 @@ func Detect(path string, before, after []byte) ([]Refactoring, error) {
 	if bytes.Equal(before, after) {
 		return nil, nil
 	}
-	if len(before) == 0 || len(after) == 0 {
+	if len(before) == 0 {
+		return nil, nil
+	}
+	if len(after) == 0 {
 		return nil, nil
 	}
 	beforeFile, _, err := parseGoFile(path, before)

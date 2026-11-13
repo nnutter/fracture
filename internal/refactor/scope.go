@@ -37,7 +37,10 @@ type varDef struct {
 //
 //constable:nonmutating
 func funcName(fn *ast.FuncDecl) string {
-	if fn == nil || fn.Name == nil {
+	if fn == nil {
+		return ""
+	}
+	if fn.Name == nil {
 		return ""
 	}
 	if fn.Recv == nil {
@@ -93,7 +96,10 @@ func collectFuncs(f *ast.File) map[string]*ast.FuncDecl {
 	}
 	for _, d := range f.Decls {
 		fn, ok := d.(*ast.FuncDecl)
-		if !ok || fn.Name == nil {
+		if !ok {
+			continue
+		}
+		if fn.Name == nil {
 			continue
 		}
 		out[funcName(fn)] = fn
@@ -117,7 +123,7 @@ func newVarCollector() *varCollector {
 func (c *varCollector) current() map[string]*varDef { return *c.scopes[len(c.scopes)-1] }
 
 func (c *varCollector) define(name string, kind varKind, init ast.Expr, typ ast.Expr, pos token.Pos, scalar bool) {
-	if name == "" || name == "_" {
+	if isIgnoredVarName(name) {
 		return
 	}
 	var initHash uint64
@@ -158,7 +164,7 @@ func (c *varCollector) push() {
 }
 
 func (c *varCollector) use(name string) {
-	if name == "" || name == "_" {
+	if isIgnoredVarName(name) {
 		return
 	}
 	for _, v := range slices.Backward(c.scopes) {
@@ -169,42 +175,104 @@ func (c *varCollector) use(name string) {
 	}
 }
 
+func (c *varCollector) walkAccessExpr(e ast.Expr) bool {
+	switch t := e.(type) {
+	case *ast.ParenExpr:
+		c.walkExpr(t.X)
+	case *ast.SelectorExpr:
+		c.walkExpr(t.X)
+	case *ast.IndexExpr:
+		c.walkExpr(t.X)
+		c.walkExpr(t.Index)
+	case *ast.IndexListExpr:
+		c.walkExpr(t.X)
+		for _, ix := range t.Indices {
+			c.walkExpr(ix)
+		}
+	case *ast.SliceExpr:
+		c.walkExpr(t.X)
+		c.walkExpr(t.Low)
+		c.walkExpr(t.High)
+		c.walkExpr(t.Max)
+	default:
+		return false
+	}
+	return true
+}
+
 func (c *varCollector) walkAssign(t *ast.AssignStmt) {
 	if t.Tok == token.DEFINE {
-		// Define new names in the current scope; existing names in the
-		// same scope are assignments (uses).
-		cur := c.current()
-		var init ast.Expr
-		if len(t.Rhs) == 1 {
-			init = t.Rhs[0]
-		}
-		scalar := len(t.Lhs) == 1 && len(t.Rhs) == 1
+		init := singleValue(t.Rhs)
+		scalar := isScalarAssignment(len(t.Lhs), len(t.Rhs))
 		for _, lhs := range t.Lhs {
-			id, ok := lhs.(*ast.Ident)
-			if !ok {
-				c.walkExpr(lhs)
-				continue
-			}
-			if id.Name == "_" {
-				continue
-			}
-			if _, exists := cur[id.Name]; exists {
-				c.use(id.Name)
-				continue
-			}
-			c.define(id.Name, kindDefine, init, nil, id.Pos(), scalar)
+			c.walkDefinedName(lhs, init, scalar)
 		}
-		for _, rhs := range t.Rhs {
-			c.walkExpr(rhs)
+	} else {
+		for _, lhs := range t.Lhs {
+			c.walkExpr(lhs)
 		}
-		return
-	}
-	for _, lhs := range t.Lhs {
-		c.walkExpr(lhs)
 	}
 	for _, rhs := range t.Rhs {
 		c.walkExpr(rhs)
 	}
+}
+
+func (c *varCollector) walkClauseStmt(s ast.Stmt) bool {
+	switch t := s.(type) {
+	case *ast.BlockStmt:
+		c.push()
+		c.walkStmtList(t.List)
+		c.pop()
+	case *ast.CaseClause:
+		for _, e := range t.List {
+			c.walkExpr(e)
+		}
+		// Each case is an implicit block, so names in one clause do
+		// not merge with the same spelling in another clause.
+		c.push()
+		c.walkStmtList(t.Body)
+		c.pop()
+	case *ast.CommClause:
+		c.push()
+		if t.Comm != nil {
+			c.walkStmt(t.Comm)
+		}
+		c.walkStmtList(t.Body)
+		c.pop()
+	case *ast.SelectStmt:
+		c.walkStmt(t.Body)
+	default:
+		return false
+	}
+	return true
+}
+
+func (c *varCollector) walkControlStmt(s ast.Stmt) bool {
+	switch t := s.(type) {
+	case *ast.IfStmt:
+		c.walkStmt(t.Init)
+		c.walkExpr(t.Cond)
+		c.walkStmt(t.Body)
+		c.walkStmt(t.Else)
+	case *ast.SwitchStmt:
+		c.walkStmt(t.Init)
+		c.walkExpr(t.Tag)
+		c.walkStmt(t.Body)
+	case *ast.TypeSwitchStmt:
+		c.walkStmt(t.Init)
+		c.walkStmt(t.Assign)
+		c.walkStmt(t.Body)
+	case *ast.ForStmt:
+		c.walkStmt(t.Init)
+		c.walkExpr(t.Cond)
+		c.walkStmt(t.Post)
+		c.walkStmt(t.Body)
+	case *ast.RangeStmt:
+		c.walkRange(t)
+	default:
+		return false
+	}
+	return true
 }
 
 func (c *varCollector) walkDecl(d ast.Decl) {
@@ -224,99 +292,55 @@ func (c *varCollector) walkDecl(d ast.Decl) {
 			c.walkExpr(vs.Type)
 		}
 		init := singleValue(vs.Values)
-		scalar := len(vs.Names) == 1 && len(vs.Values) == 1
+		scalar := isScalarAssignment(len(vs.Names), len(vs.Values))
 		for _, n := range vs.Names {
 			c.define(n.Name, kindVar, init, vs.Type, n.Pos(), scalar)
 		}
 	}
 }
 
+func (c *varCollector) walkDefinedName(lhs ast.Expr, init ast.Expr, scalar bool) {
+	// Names already defined in the current scope are assignments (uses).
+	id, ok := lhs.(*ast.Ident)
+	if !ok {
+		c.walkExpr(lhs)
+		return
+	}
+	if id.Name == "_" {
+		return
+	}
+	if _, exists := c.current()[id.Name]; exists {
+		c.use(id.Name)
+		return
+	}
+	c.define(id.Name, kindDefine, init, nil, id.Pos(), scalar)
+}
+
 func (c *varCollector) walkExpr(e ast.Expr) {
 	if e == nil {
 		return
 	}
-	switch t := e.(type) {
-	case *ast.Ident:
-		c.use(t.Name)
-	case *ast.Ellipsis:
-		c.walkExpr(t.Elt)
-	case *ast.BasicLit:
-		// No variables.
-	case *ast.FuncLit:
-		c.push()
-		c.walkFieldList(t.Type.Params, kindParam)
-		if t.Type != nil {
-			c.walkFieldList(t.Type.Results, kindParam)
-		}
-		c.walkStmt(t.Body)
-		c.pop()
-	case *ast.CompositeLit:
-		c.walkExpr(t.Type)
-		for _, elt := range t.Elts {
-			c.walkExpr(elt)
-		}
-	case *ast.ParenExpr:
-		c.walkExpr(t.X)
-	case *ast.SelectorExpr:
-		c.walkExpr(t.X)
-	case *ast.IndexExpr:
-		c.walkExpr(t.X)
-		c.walkExpr(t.Index)
-	case *ast.IndexListExpr:
-		c.walkExpr(t.X)
-		for _, ix := range t.Indices {
-			c.walkExpr(ix)
-		}
-	case *ast.SliceExpr:
-		c.walkExpr(t.X)
-		c.walkExpr(t.Low)
-		c.walkExpr(t.High)
-		c.walkExpr(t.Max)
-	case *ast.TypeAssertExpr:
-		c.walkExpr(t.X)
-		c.walkExpr(t.Type)
-	case *ast.CallExpr:
-		c.walkExpr(t.Fun)
-		for _, a := range t.Args {
-			c.walkExpr(a)
-		}
-	case *ast.StarExpr:
-		c.walkExpr(t.X)
-	case *ast.UnaryExpr:
-		c.walkExpr(t.X)
-	case *ast.BinaryExpr:
-		c.walkExpr(t.X)
-		c.walkExpr(t.Y)
-	case *ast.KeyValueExpr:
-		c.walkExpr(t.Key)
-		c.walkExpr(t.Value)
-	case *ast.ArrayType:
-		c.walkExpr(t.Len)
-		c.walkExpr(t.Elt)
-	case *ast.StructType:
-		c.walkFieldList(t.Fields, kindParam)
-	case *ast.FuncType:
-		c.walkFieldList(t.TypeParams, kindParam)
-		c.walkFieldList(t.Params, kindParam)
-		c.walkFieldList(t.Results, kindParam)
-	case *ast.InterfaceType:
-		c.walkFieldList(t.Methods, kindParam)
-	case *ast.MapType:
-		c.walkExpr(t.Key)
-		c.walkExpr(t.Value)
-	case *ast.ChanType:
-		c.walkExpr(t.Value)
-	default:
-		ast.Inspect(e, func(n ast.Node) bool {
-			if n == e {
-				return true
-			}
-			if id, ok := n.(*ast.Ident); ok {
-				c.use(id.Name)
-			}
-			return true
-		})
+	if c.walkPrimaryExpr(e) {
+		return
 	}
+	if c.walkAccessExpr(e) {
+		return
+	}
+	if c.walkOperationExpr(e) {
+		return
+	}
+	if c.walkTypeExpr(e) {
+		return
+	}
+	ast.Inspect(e, func(n ast.Node) bool {
+		if n == e {
+			return true
+		}
+		if id, ok := n.(*ast.Ident); ok {
+			c.use(id.Name)
+		}
+		return true
+	})
 }
 
 func (c *varCollector) walkFieldList(fl *ast.FieldList, kind varKind) {
@@ -340,12 +364,65 @@ func (c *varCollector) walkFieldList(fl *ast.FieldList, kind varKind) {
 	}
 }
 
+func (c *varCollector) walkOperationExpr(e ast.Expr) bool {
+	switch t := e.(type) {
+	case *ast.TypeAssertExpr:
+		c.walkExpr(t.X)
+		c.walkExpr(t.Type)
+	case *ast.CallExpr:
+		c.walkExpr(t.Fun)
+		for _, a := range t.Args {
+			c.walkExpr(a)
+		}
+	case *ast.StarExpr:
+		c.walkExpr(t.X)
+	case *ast.UnaryExpr:
+		c.walkExpr(t.X)
+	case *ast.BinaryExpr:
+		c.walkExpr(t.X)
+		c.walkExpr(t.Y)
+	case *ast.KeyValueExpr:
+		c.walkExpr(t.Key)
+		c.walkExpr(t.Value)
+	default:
+		return false
+	}
+	return true
+}
+
+func (c *varCollector) walkPrimaryExpr(e ast.Expr) bool {
+	switch t := e.(type) {
+	case *ast.Ident:
+		c.use(t.Name)
+	case *ast.Ellipsis:
+		c.walkExpr(t.Elt)
+	case *ast.BasicLit:
+		// No variables.
+	case *ast.FuncLit:
+		c.push()
+		c.walkFieldList(t.Type.Params, kindParam)
+		if t.Type != nil {
+			c.walkFieldList(t.Type.Results, kindParam)
+		}
+		c.walkStmt(t.Body)
+		c.pop()
+	case *ast.CompositeLit:
+		c.walkExpr(t.Type)
+		for _, elt := range t.Elts {
+			c.walkExpr(elt)
+		}
+	default:
+		return false
+	}
+	return true
+}
+
 func (c *varCollector) walkRange(t *ast.RangeStmt) {
 	c.walkExpr(t.X)
 	if t.Tok == token.DEFINE {
 		for _, e := range []ast.Expr{t.Key, t.Value} {
 			id, ok := e.(*ast.Ident)
-			if !ok || id == nil {
+			if !isRangeIdentifier(id, ok) {
 				if e != nil {
 					c.walkExpr(e)
 				}
@@ -371,17 +448,8 @@ func (c *varCollector) walkRange(t *ast.RangeStmt) {
 	c.walkStmt(t.Body)
 }
 
-func (c *varCollector) walkStmt(s ast.Stmt) {
-	if s == nil {
-		return
-	}
+func (c *varCollector) walkSimpleStmt(s ast.Stmt) bool {
 	switch t := s.(type) {
-	case *ast.BlockStmt:
-		c.push()
-		for _, st := range t.List {
-			c.walkStmt(st)
-		}
-		c.pop()
 	case *ast.DeclStmt:
 		c.walkDecl(t.Decl)
 	case *ast.ExprStmt:
@@ -393,6 +461,45 @@ func (c *varCollector) walkStmt(s ast.Stmt) {
 		c.walkExpr(t.X)
 	case *ast.AssignStmt:
 		c.walkAssign(t)
+	default:
+		return false
+	}
+	return true
+}
+
+func (c *varCollector) walkStmt(s ast.Stmt) {
+	if s == nil {
+		return
+	}
+	if c.walkSimpleStmt(s) {
+		return
+	}
+	if c.walkTransferStmt(s) {
+		return
+	}
+	if c.walkControlStmt(s) {
+		return
+	}
+	if c.walkClauseStmt(s) {
+		return
+	}
+	// Fall back to inspecting children for uses (e.g. future nodes).
+	ast.Inspect(s, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok {
+			c.use(id.Name)
+		}
+		return true
+	})
+}
+
+func (c *varCollector) walkStmtList(list []ast.Stmt) {
+	for _, st := range list {
+		c.walkStmt(st)
+	}
+}
+
+func (c *varCollector) walkTransferStmt(s ast.Stmt) bool {
+	switch t := s.(type) {
 	case *ast.GoStmt:
 		c.walkExpr(t.Call)
 	case *ast.DeferStmt:
@@ -405,69 +512,34 @@ func (c *varCollector) walkStmt(s ast.Stmt) {
 		// Labels are not variables; ignore.
 	case *ast.LabeledStmt:
 		c.walkStmt(t.Stmt)
-	case *ast.IfStmt:
-		if t.Init != nil {
-			c.walkStmt(t.Init)
-		}
-		c.walkExpr(t.Cond)
-		c.walkStmt(t.Body)
-		if t.Else != nil {
-			c.walkStmt(t.Else)
-		}
-	case *ast.SwitchStmt:
-		if t.Init != nil {
-			c.walkStmt(t.Init)
-		}
-		c.walkExpr(t.Tag)
-		c.walkStmt(t.Body)
-	case *ast.TypeSwitchStmt:
-		if t.Init != nil {
-			c.walkStmt(t.Init)
-		}
-		c.walkStmt(t.Assign)
-		c.walkStmt(t.Body)
-	case *ast.SelectStmt:
-		c.walkStmt(t.Body)
-	case *ast.ForStmt:
-		if t.Init != nil {
-			c.walkStmt(t.Init)
-		}
-		c.walkExpr(t.Cond)
-		if t.Post != nil {
-			c.walkStmt(t.Post)
-		}
-		c.walkStmt(t.Body)
-	case *ast.RangeStmt:
-		c.walkRange(t)
-	case *ast.CaseClause:
-		for _, e := range t.List {
-			c.walkExpr(e)
-		}
-		// Each case is an implicit block, so names in one clause do
-		// not merge with the same spelling in another clause.
-		c.push()
-		for _, st := range t.Body {
-			c.walkStmt(st)
-		}
-		c.pop()
-	case *ast.CommClause:
-		c.push()
-		if t.Comm != nil {
-			c.walkStmt(t.Comm)
-		}
-		for _, st := range t.Body {
-			c.walkStmt(st)
-		}
-		c.pop()
 	default:
-		// Fall back to inspecting children for uses (e.g. future nodes).
-		ast.Inspect(s, func(n ast.Node) bool {
-			if id, ok := n.(*ast.Ident); ok {
-				c.use(id.Name)
-			}
-			return true
-		})
+		return false
 	}
+	return true
+}
+
+func (c *varCollector) walkTypeExpr(e ast.Expr) bool {
+	switch t := e.(type) {
+	case *ast.ArrayType:
+		c.walkExpr(t.Len)
+		c.walkExpr(t.Elt)
+	case *ast.StructType:
+		c.walkFieldList(t.Fields, kindParam)
+	case *ast.FuncType:
+		c.walkFieldList(t.TypeParams, kindParam)
+		c.walkFieldList(t.Params, kindParam)
+		c.walkFieldList(t.Results, kindParam)
+	case *ast.InterfaceType:
+		c.walkFieldList(t.Methods, kindParam)
+	case *ast.MapType:
+		c.walkExpr(t.Key)
+		c.walkExpr(t.Value)
+	case *ast.ChanType:
+		c.walkExpr(t.Value)
+	default:
+		return false
+	}
+	return true
 }
 
 // singleValue returns the sole value or nil for multi-value specs.
@@ -485,7 +557,10 @@ func singleValue(vals []ast.Expr) ast.Expr {
 //constable:nonmutating
 func collectVarGroups(fn *ast.FuncDecl) map[string][]*varDef {
 	c := newVarCollector()
-	if fn == nil || fn.Type == nil {
+	if fn == nil {
+		return map[string][]*varDef{}
+	}
+	if fn.Type == nil {
 		return map[string][]*varDef{}
 	}
 	c.walkFieldList(fn.Type.Params, kindParam)
@@ -515,4 +590,27 @@ func singletons(groups map[string][]*varDef) map[string]*varDef {
 		}
 	}
 	return out
+}
+
+func isIgnoredVarName(name string) bool {
+	switch name {
+	case "", "_":
+		return true
+	default:
+		return false
+	}
+}
+
+func isScalarAssignment(names, values int) bool {
+	if names != 1 {
+		return false
+	}
+	return values == 1
+}
+
+func isRangeIdentifier(id *ast.Ident, matched bool) bool {
+	if !matched {
+		return false
+	}
+	return id != nil
 }

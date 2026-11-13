@@ -15,7 +15,10 @@ func indexExprCounts(fn *ast.FuncDecl) map[uint64]int {
 	}
 	ast.Inspect(fn, func(n ast.Node) bool {
 		e, ok := n.(ast.Expr)
-		if !ok || e == nil {
+		if !ok {
+			return true
+		}
+		if e == nil {
 			return true
 		}
 		if isTrivialExpr(e) {
@@ -64,23 +67,7 @@ func detectVariableInFunc(
 		if _, ok := beforeSingles[name]; ok {
 			continue
 		}
-		if !a.scalar || a.initExpr == nil || isTrivialExpr(a.initExpr) {
-			continue
-		}
-		if a.useCount < 1 {
-			continue
-		}
-		beforeCount := beforeCounts[a.initHash]
-		if beforeCount < 1 {
-			continue
-		}
-		afterCount := afterCounts[a.initHash]
-		afterExcludingDef := max(afterCount-1, 0)
-		replaced := beforeCount - afterExcludingDef
-		if replaced < 1 {
-			continue
-		}
-		if a.useCount < replaced {
+		if !isExtractedVariable(a, beforeCounts, afterCounts) {
 			continue
 		}
 		out = append(out, ExtractVariable{
@@ -94,7 +81,7 @@ func detectVariableInFunc(
 		if _, ok := afterSingles[name]; ok {
 			continue
 		}
-		if !b.scalar || b.initExpr == nil || isTrivialExpr(b.initExpr) {
+		if !hasReusableInitializer(b) {
 			continue
 		}
 		if b.useCount < 1 {
@@ -113,13 +100,52 @@ func detectVariableInFunc(
 	return out
 }
 
+//constable:nonmutating
+func isNontrivialExpression(e ast.Expr) bool {
+	if e == nil {
+		return false
+	}
+	return !isTrivialExpr(e)
+}
+
+//constable:nonmutating
+func hasReusableInitializer(d *varDef) bool {
+	if !d.scalar {
+		return false
+	}
+	return isNontrivialExpression(d.initExpr)
+}
+
+//constable:nonmutating
+func isExtractedVariable(d *varDef, beforeCounts, afterCounts map[uint64]int) bool {
+	if !hasReusableInitializer(d) {
+		return false
+	}
+	if d.useCount < 1 {
+		return false
+	}
+	beforeCount := beforeCounts[d.initHash]
+	if beforeCount < 1 {
+		return false
+	}
+	afterExcludingDef := max(afterCounts[d.initHash]-1, 0)
+	replaced := beforeCount - afterExcludingDef
+	if replaced < 1 {
+		return false
+	}
+	return d.useCount >= replaced
+}
+
 // firstExprPos returns the position of the first non-trivial expression
 // in fn whose hash matches target.
 //
 //constable:nonmutating
 func firstExprPos(fn *ast.FuncDecl, target uint64) token.Pos {
 	var found token.Pos
-	if fn == nil || target == 0 {
+	if fn == nil {
+		return token.NoPos
+	}
+	if target == 0 {
 		return token.NoPos
 	}
 	ast.Inspect(fn, func(n ast.Node) bool {
@@ -127,7 +153,10 @@ func firstExprPos(fn *ast.FuncDecl, target uint64) token.Pos {
 			return false
 		}
 		e, ok := n.(ast.Expr)
-		if !ok || e == nil || isTrivialExpr(e) {
+		if !ok {
+			return true
+		}
+		if !isNontrivialExpression(e) {
 			return true
 		}
 		if hashExprOf(e, nil) == target {

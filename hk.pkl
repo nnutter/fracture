@@ -1,0 +1,10 @@
+amends
+  "package://github.com/nnutter/hk-config/releases/download/v2.12.0-0/hk-config@2.12.0-0#/Config.pkl"
+
+import
+  "package://github.com/nnutter/hk-config/releases/download/v2.12.0-0/hk-config@2.12.0-0#/Hooks.pkl"
+  as Hooks
+
+fail_fast = false
+
+hooks = Hooks.all(List("go", "toml", "yaml"))

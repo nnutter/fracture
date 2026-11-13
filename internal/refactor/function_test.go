@@ -31,8 +31,13 @@ func bar() {
 	require.NoError(t, err)
 	found := false
 	for _, r := range got {
-		if e, ok := r.(ExtractFunction); ok &&
-			e.SourceFunction == "foo" && e.NewFunction == "bar" {
+		if e, ok := r.(ExtractFunction); ok {
+			if e.SourceFunction != "foo" {
+				continue
+			}
+			if e.NewFunction != "bar" {
+				continue
+			}
 			require.Equal(t, 6, e.Line())
 			found = true
 		}
@@ -65,8 +70,13 @@ func foo() {
 	require.NoError(t, err)
 	found := false
 	for _, r := range got {
-		if e, ok := r.(InlineFunction); ok &&
-			e.TargetFunction == "foo" && e.InlinedFunction == "bar" {
+		if e, ok := r.(InlineFunction); ok {
+			if e.TargetFunction != "foo" {
+				continue
+			}
+			if e.InlinedFunction != "bar" {
+				continue
+			}
 			require.Equal(t, 4, e.Line())
 			found = true
 		}

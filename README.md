@@ -1,7 +1,6 @@
 # intent
 
-Static analysis to find Go refactorings in uncommitted or committed changes,
-so refactorings can later be split out from functional changes.
+Static analysis to find Go refactorings in uncommitted or committed changes, so refactorings can later be split out from functional changes.
 
 MVP detects five local refactorings with `go-git` (no `git` CLI):
 
@@ -21,33 +20,26 @@ go run . --format json       # machine-readable report
 go run . --repo /path/to/repo
 ```
 
-Scope rule: when staged changes are present only the staged set is
-observed; otherwise the worktree set is observed. Pass `--commit <rev>`
-to observe a commit versus its parent instead. The observed scope is
-always printed so reports cannot be mistaken for each other.
-Each finding is `file:line: description` using a 1-based line in the
-after source.
+Scope rule: when staged changes are present only the staged set is observed; otherwise the worktree set is observed.
+Pass `--commit <rev>` to observe a commit versus its parent instead.
+The observed scope is always printed so reports cannot be mistaken for each other.
+Each finding is `file:line: description` using a 1-based line in the after source.
 
-Safety: the CLI only reads the repository (status, HEAD, index blobs,
-worktree files, commit trees). It never stages, commits, resets, or
-edits anything, so a failed run leaves the repo untouched. Repositories
-with conflict markers are refused instead of half-reported. Linked
-worktrees are opened with git `commondir` support so HEAD and objects
-resolve from the shared repository.
+Safety: the CLI only reads the repository (status, HEAD, index blobs, worktree files, commit trees).
+It never stages, commits, resets, or edits anything, so a failed run leaves the repo untouched.
+Repositories with conflict markers are refused instead of half-reported.
+Linked worktrees are opened with git `commondir` support so HEAD and objects resolve from the shared repository.
 
 ## Layout
 
 - `internal/refactor`: pure detection on `FileChange{Path, Before, After}`.
   `Detect` handles one file, `DetectChanges` runs many files concurrently.
 - `internal/gitchange`: `WorktreeChanges` (HEAD vs worktree),
-  `StagedChanges` (HEAD vs index), `ObserveChanges` (staged when any
-  are staged, else worktree), and `CommitChanges` (commit vs parent).
-- `internal/cli`: cobra/fang command; `Run` takes an opened repo plus
-  writers so tests stay hermetic. `main.go` only wires signals and exit
-  codes.
+  `StagedChanges` (HEAD vs index), `ObserveChanges` (staged when any are staged, else worktree), and `CommitChanges` (commit vs parent).
+- `internal/cli`: cobra/fang command; `Run` takes an opened repo plus writers so tests stay hermetic. `main.go` only wires signals and exit codes.
 
-Only `go-billy` (via `go-git`) is used for filesystems. Tests use
-`memfs.New()` + `memory.NewStorage()` for hermetic in-memory repos.
+Only `go-billy` (via `go-git`) is used for filesystems.
+Tests use `memfs.New()` + `memory.NewStorage()` for hermetic in-memory repos.
 
 ## Example
 
@@ -69,9 +61,15 @@ for _, r := range findings {
 ## Checks
 
 ```sh
-go test -race -shuffle=on ./...
-go vet ./...
+mise install
+mise run setup                # install hk hooks through mise
+mise run fix                  # fix all files (or pass file paths)
+mise run check                # run the shared checks without fixes
+mise run test                 # tests with coverage
+mise run ci-tests             # race detector and shuffled tests
 ```
 
-`go mod tidy` uses `-e` because one pinned tool (`constable`) is private
-and otherwise breaks tidy on machines without its SSH access.
+`hk.pkl` selects the Go, TOML, and YAML hooks from `nnutter/hk-config` v2.12.0-0, matched to hk 2.12.0 in `mise.toml`.
+Development tools are installed by mise, not kept in the application's Go module.
+CI runs the same checks as local development.
+The commit-message hook uses Timber to add a Change-Id.

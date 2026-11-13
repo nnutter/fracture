@@ -57,6 +57,18 @@ func (o Options) scope() string {
 	return cmp.Or(o.Scope, ScopeAuto)
 }
 
+//constable:nonmutating
+func (o Options) validate() error {
+	scope, format := o.scope(), o.format()
+	if !validScope(scope) || !validFormat(format) {
+		return fmt.Errorf("invalid options: scope must be auto|staged|worktree, format text|json")
+	}
+	if hasCommitScopeConflict(o.Commit, scope) {
+		return fmt.Errorf("--commit cannot be combined with --scope %s", scope)
+	}
+	return nil
+}
+
 // Run observes changes, detects refactorings, and writes the report.
 // It never modifies the repository.
 func Run(
@@ -91,25 +103,31 @@ func Run(
 }
 
 //constable:nonmutating
-func (o Options) validate() error {
-	scope, format := o.scope(), o.format()
-	if !validScope(scope) || !validFormat(format) {
-		return fmt.Errorf("invalid options: scope must be auto|staged|worktree, format text|json")
-	}
-	if o.Commit != "" && scope != ScopeAuto {
-		return fmt.Errorf("--commit cannot be combined with --scope %s", scope)
-	}
-	return nil
-}
-
-//constable:nonmutating
 func validScope(s string) bool {
-	return s == ScopeAuto || s == ScopeStaged || s == ScopeWorktree
+	switch s {
+	case ScopeAuto, ScopeStaged, ScopeWorktree:
+		return true
+	default:
+		return false
+	}
 }
 
 //constable:nonmutating
 func validFormat(f string) bool {
-	return f == FormatText || f == FormatJSON
+	switch f {
+	case FormatText, FormatJSON:
+		return true
+	default:
+		return false
+	}
+}
+
+//constable:nonmutating
+func hasCommitScopeConflict(commit, scope string) bool {
+	if commit == "" {
+		return false
+	}
+	return scope != ScopeAuto
 }
 
 //constable:nonmutating
@@ -151,10 +169,18 @@ func fileWord(n int) string {
 
 //constable:nonmutating
 func describeScope(scope gitchange.Scope, commit string) string {
-	if scope == gitchange.ScopeCommit && commit != "" {
+	if hasCommitLabel(scope, commit) {
 		return fmt.Sprintf("%s %s", scope, commit)
 	}
 	return string(scope)
+}
+
+//constable:nonmutating
+func hasCommitLabel(scope gitchange.Scope, commit string) bool {
+	if scope != gitchange.ScopeCommit {
+		return false
+	}
+	return commit != ""
 }
 
 func writeReport(

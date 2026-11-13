@@ -77,18 +77,14 @@ func worktreeChangesFrom(
 		if err != nil {
 			return nil, err
 		}
-		var before []byte
-		if headCommit != nil {
-			b, err := readHeadFile(headCommit, path)
-			if err != nil {
-				return nil, err
-			}
-			before = b
+		before, err := readHeadFileNil(headCommit, path)
+		if err != nil {
+			return nil, err
 		}
-		if before == nil && after == nil {
+		if missingFileContents(before, after) {
 			continue
 		}
-		if len(before) > 0 && len(after) > 0 && bytes.Equal(before, after) {
+		if sameNonemptyContents(before, after) {
 			continue
 		}
 		out = append(out, refactor.FileChange{Path: path, Before: before, After: after})
@@ -195,6 +191,11 @@ func CommitChanges(repo *git.Repository, hash plumbing.Hash) ([]refactor.FileCha
 	if err != nil {
 		return nil, err
 	}
+	return fileChangesFromDiff(changes)
+}
+
+//constable:nonmutating
+func fileChangesFromDiff(changes object.Changes) ([]refactor.FileChange, error) {
 	var out []refactor.FileChange
 	for _, ch := range changes {
 		fc, ok, err := fileChangeFromDiff(ch)
@@ -264,25 +265,17 @@ func fileChangeFromDiff(ch *object.Change) (refactor.FileChange, bool, error) {
 	if err != nil {
 		return refactor.FileChange{}, false, err
 	}
-	if from == nil && to == nil {
+	path, ok := diffGoPath(ch, from, to)
+	if !ok {
 		return refactor.FileChange{}, false, nil
 	}
-	var fc refactor.FileChange
+	fc := refactor.FileChange{Path: path}
 	if to != nil {
-		fc.Path = ch.To.Name
-		if !isGoFile(fc.Path) {
-			return refactor.FileChange{}, false, nil
-		}
 		content, err := to.Contents()
 		if err != nil {
 			return refactor.FileChange{}, false, err
 		}
 		fc.After = []byte(content)
-	} else {
-		fc.Path = ch.From.Name
-		if !isGoFile(fc.Path) {
-			return refactor.FileChange{}, false, nil
-		}
 	}
 	if from != nil {
 		content, err := from.Contents()
@@ -291,8 +284,38 @@ func fileChangeFromDiff(ch *object.Change) (refactor.FileChange, bool, error) {
 		}
 		fc.Before = []byte(content)
 	}
-	if len(fc.Before) > 0 && len(fc.After) > 0 && bytes.Equal(fc.Before, fc.After) {
+	if sameNonemptyContents(fc.Before, fc.After) {
 		return refactor.FileChange{}, false, nil
 	}
 	return fc, true, nil
+}
+
+//constable:nonmutating
+func diffGoPath(ch *object.Change, from, to *object.File) (string, bool) {
+	if to != nil {
+		return ch.To.Name, isGoFile(ch.To.Name)
+	}
+	if from != nil {
+		return ch.From.Name, isGoFile(ch.From.Name)
+	}
+	return "", false
+}
+
+//constable:nonmutating
+func missingFileContents(before, after []byte) bool {
+	if before != nil {
+		return false
+	}
+	return after == nil
+}
+
+//constable:nonmutating
+func sameNonemptyContents(before, after []byte) bool {
+	if len(before) == 0 {
+		return false
+	}
+	if len(after) == 0 {
+		return false
+	}
+	return bytes.Equal(before, after)
 }
