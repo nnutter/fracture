@@ -68,7 +68,10 @@ func detectRenamesInFunc(
 ) []Refactoring {
 	beforeSingles := singletons(collectVarGroups(beforeFn))
 	afterSingles := singletons(collectVarGroups(afterFn))
-	if len(beforeSingles) == 0 || len(afterSingles) == 0 {
+	if len(beforeSingles) == 0 {
+		return nil
+	}
+	if len(afterSingles) == 0 {
 		return nil
 	}
 

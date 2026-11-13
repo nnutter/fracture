@@ -37,7 +37,10 @@ type varDef struct {
 //
 //constable:nonmutating
 func funcName(fn *ast.FuncDecl) string {
-	if fn == nil || fn.Name == nil {
+	if fn == nil {
+		return ""
+	}
+	if fn.Name == nil {
 		return ""
 	}
 	if fn.Recv == nil {
@@ -93,7 +96,10 @@ func collectFuncs(f *ast.File) map[string]*ast.FuncDecl {
 	}
 	for _, d := range f.Decls {
 		fn, ok := d.(*ast.FuncDecl)
-		if !ok || fn.Name == nil {
+		if !ok {
+			continue
+		}
+		if fn.Name == nil {
 			continue
 		}
 		out[funcName(fn)] = fn
@@ -485,7 +491,10 @@ func singleValue(vals []ast.Expr) ast.Expr {
 //constable:nonmutating
 func collectVarGroups(fn *ast.FuncDecl) map[string][]*varDef {
 	c := newVarCollector()
-	if fn == nil || fn.Type == nil {
+	if fn == nil {
+		return map[string][]*varDef{}
+	}
+	if fn.Type == nil {
 		return map[string][]*varDef{}
 	}
 	c.walkFieldList(fn.Type.Params, kindParam)

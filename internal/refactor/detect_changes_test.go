@@ -63,7 +63,10 @@ func f(a, b int) {
 	for _, r := range got {
 		switch v := r.(type) {
 		case RenameVariable:
-			if v.BeforeName == "foo" && v.AfterName == "bar" {
+			if v.BeforeName != "foo" {
+				continue
+			}
+			if v.AfterName == "bar" {
 				sawRename = true
 			}
 		case ExtractVariable:

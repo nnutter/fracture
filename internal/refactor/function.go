@@ -52,7 +52,10 @@ func containsBlock(body []ast.Stmt, targetHash uint64, targetLen int) bool {
 //
 //constable:nonmutating
 func findStmtRun(body []ast.Stmt, targetHash uint64, targetLen int) []ast.Stmt {
-	if targetLen < 1 || len(body) < targetLen {
+	if targetLen < 1 {
+		return nil
+	}
+	if len(body) < targetLen {
 		return nil
 	}
 	for i := 0; i+targetLen <= len(body); i++ {

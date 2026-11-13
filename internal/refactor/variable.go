@@ -15,7 +15,10 @@ func indexExprCounts(fn *ast.FuncDecl) map[uint64]int {
 	}
 	ast.Inspect(fn, func(n ast.Node) bool {
 		e, ok := n.(ast.Expr)
-		if !ok || e == nil {
+		if !ok {
+			return true
+		}
+		if e == nil {
 			return true
 		}
 		if isTrivialExpr(e) {
@@ -119,7 +122,10 @@ func detectVariableInFunc(
 //constable:nonmutating
 func firstExprPos(fn *ast.FuncDecl, target uint64) token.Pos {
 	var found token.Pos
-	if fn == nil || target == 0 {
+	if fn == nil {
+		return token.NoPos
+	}
+	if target == 0 {
 		return token.NoPos
 	}
 	ast.Inspect(fn, func(n ast.Node) bool {
