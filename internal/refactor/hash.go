@@ -22,6 +22,103 @@ func newHasher(norm identNormalizer) *hasher {
 	return &hasher{h: fnv.New64a(), norm: norm}
 }
 
+func (h *hasher) hashAccessExpr(e ast.Expr) bool {
+	switch t := e.(type) {
+	case *ast.ParenExpr:
+		h.write("Paren")
+		h.hashExpr(t.X)
+	case *ast.SelectorExpr:
+		h.write("Selector")
+		h.hashExpr(t.X)
+		h.write(t.Sel.Name)
+	case *ast.IndexExpr:
+		h.write("Index")
+		h.hashExpr(t.X)
+		h.hashExpr(t.Index)
+	case *ast.IndexListExpr:
+		h.write("IndexList")
+		h.hashExpr(t.X)
+		h.write(strconv.Itoa(len(t.Indices)))
+		for _, ix := range t.Indices {
+			h.hashExpr(ix)
+		}
+	case *ast.SliceExpr:
+		h.write("Slice")
+		h.hashExpr(t.X)
+		h.hashExpr(t.Low)
+		h.hashExpr(t.High)
+		h.hashExpr(t.Max)
+		if t.Slice3 {
+			h.write("slice3")
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+func (h *hasher) hashClauseStmt(s ast.Stmt) bool {
+	switch t := s.(type) {
+	case *ast.CaseClause:
+		h.write("Case")
+		h.write(strconv.Itoa(len(t.List)))
+		for _, e := range t.List {
+			h.hashExpr(e)
+		}
+		h.hashStmtList(t.Body)
+	case *ast.SwitchStmt:
+		h.write("Switch")
+		h.hashStmt(t.Init)
+		h.hashExpr(t.Tag)
+		h.hashStmt(t.Body)
+	case *ast.TypeSwitchStmt:
+		h.write("TypeSwitch")
+		h.hashStmt(t.Init)
+		h.hashStmt(t.Assign)
+		h.hashStmt(t.Body)
+	case *ast.CommClause:
+		h.write("Comm")
+		h.hashStmt(t.Comm)
+		h.hashStmtList(t.Body)
+	case *ast.SelectStmt:
+		h.write("Select")
+		h.hashStmt(t.Body)
+	default:
+		return false
+	}
+	return true
+}
+
+func (h *hasher) hashControlStmt(s ast.Stmt) bool {
+	switch t := s.(type) {
+	case *ast.BlockStmt:
+		h.write("Block")
+		h.hashStmtList(t.List)
+	case *ast.IfStmt:
+		h.write("If")
+		h.hashStmt(t.Init)
+		h.hashExpr(t.Cond)
+		h.hashStmt(t.Body)
+		h.hashStmt(t.Else)
+	case *ast.ForStmt:
+		h.write("For")
+		h.hashStmt(t.Init)
+		h.hashExpr(t.Cond)
+		h.hashStmt(t.Post)
+		h.hashStmt(t.Body)
+	case *ast.RangeStmt:
+		h.write("Range")
+		h.write(t.Tok.String())
+		h.hashExpr(t.Key)
+		h.hashExpr(t.Value)
+		h.hashExpr(t.X)
+		h.hashStmt(t.Body)
+	default:
+		return false
+	}
+	return true
+}
+
 func (h *hasher) hashDecl(d ast.Decl) {
 	if d == nil {
 		h.write("nil-decl")
@@ -54,108 +151,25 @@ func (h *hasher) hashExpr(e ast.Expr) {
 		h.write("nil-expr")
 		return
 	}
-	switch t := e.(type) {
-	case *ast.Ident:
-		h.write("Ident")
-		h.name(t.Name)
-	case *ast.Ellipsis:
-		h.write("Ellipsis")
-		h.hashExpr(t.Elt)
-	case *ast.BasicLit:
-		h.write("BasicLit")
-		h.write(t.Kind.String())
-		h.write(t.Value)
-	case *ast.FuncLit:
-		h.write("FuncLit")
-		h.hashFuncType(t.Type)
-		h.hashStmt(t.Body)
-	case *ast.CompositeLit:
-		h.write("CompositeLit")
-		h.hashExpr(t.Type)
-		h.write(strconv.Itoa(len(t.Elts)))
-		for _, elt := range t.Elts {
-			h.hashExpr(elt)
-		}
-	case *ast.ParenExpr:
-		h.write("Paren")
-		h.hashExpr(t.X)
-	case *ast.SelectorExpr:
-		h.write("Selector")
-		h.hashExpr(t.X)
-		h.write(t.Sel.Name)
-	case *ast.IndexExpr:
-		h.write("Index")
-		h.hashExpr(t.X)
-		h.hashExpr(t.Index)
-	case *ast.IndexListExpr:
-		h.write("IndexList")
-		h.hashExpr(t.X)
-		h.write(strconv.Itoa(len(t.Indices)))
-		for _, ix := range t.Indices {
-			h.hashExpr(ix)
-		}
-	case *ast.SliceExpr:
-		h.write("Slice")
-		h.hashExpr(t.X)
-		h.hashExpr(t.Low)
-		h.hashExpr(t.High)
-		h.hashExpr(t.Max)
-		if t.Slice3 {
-			h.write("slice3")
-		}
-	case *ast.TypeAssertExpr:
-		h.write("TypeAssert")
-		h.hashExpr(t.X)
-		h.hashExpr(t.Type)
-	case *ast.CallExpr:
-		h.write("Call")
-		h.hashExpr(t.Fun)
-		h.write(strconv.Itoa(len(t.Args)))
-		for _, a := range t.Args {
-			h.hashExpr(a)
-		}
-		if t.Ellipsis.IsValid() {
-			h.write("ellipsis")
-		}
-	case *ast.StarExpr:
-		h.write("Star")
-		h.hashExpr(t.X)
-	case *ast.UnaryExpr:
-		h.write("Unary")
-		h.write(t.Op.String())
-		h.hashExpr(t.X)
-	case *ast.BinaryExpr:
-		h.write("Binary")
-		h.write(t.Op.String())
-		h.hashExpr(t.X)
-		h.hashExpr(t.Y)
-	case *ast.KeyValueExpr:
-		h.write("KeyValue")
-		h.hashExpr(t.Key)
-		h.hashExpr(t.Value)
-	case *ast.ArrayType:
-		h.write("Array")
-		h.hashExpr(t.Len)
-		h.hashExpr(t.Elt)
-	case *ast.StructType:
-		h.write("Struct")
-		h.hashFieldList(t.Fields)
-	case *ast.FuncType:
-		h.write("FuncType")
-		h.hashFuncType(t)
-	case *ast.InterfaceType:
-		h.write("Interface")
-		h.hashFieldList(t.Methods)
-	case *ast.MapType:
-		h.write("Map")
-		h.hashExpr(t.Key)
-		h.hashExpr(t.Value)
-	case *ast.ChanType:
-		h.write("Chan")
-		h.write(strconv.Itoa(int(t.Dir)))
-		h.hashExpr(t.Value)
-	default:
-		h.write("unknown-expr")
+	if h.hashPrimaryExpr(e) {
+		return
+	}
+	if h.hashAccessExpr(e) {
+		return
+	}
+	if h.hashOperationExpr(e) {
+		return
+	}
+	if h.hashTypeExpr(e) {
+		return
+	}
+	h.write("unknown-expr")
+}
+
+func (h *hasher) hashExprList(list []ast.Expr) {
+	h.write(strconv.Itoa(len(list)))
+	for _, e := range list {
+		h.hashExpr(e)
 	}
 }
 
@@ -204,6 +218,101 @@ func (h *hasher) hashFuncType(t *ast.FuncType) {
 	h.write("functype-end")
 }
 
+func (h *hasher) hashOperationExpr(e ast.Expr) bool {
+	switch t := e.(type) {
+	case *ast.TypeAssertExpr:
+		h.write("TypeAssert")
+		h.hashExpr(t.X)
+		h.hashExpr(t.Type)
+	case *ast.CallExpr:
+		h.write("Call")
+		h.hashExpr(t.Fun)
+		h.write(strconv.Itoa(len(t.Args)))
+		for _, a := range t.Args {
+			h.hashExpr(a)
+		}
+		if t.Ellipsis.IsValid() {
+			h.write("ellipsis")
+		}
+	case *ast.StarExpr:
+		h.write("Star")
+		h.hashExpr(t.X)
+	case *ast.UnaryExpr:
+		h.write("Unary")
+		h.write(t.Op.String())
+		h.hashExpr(t.X)
+	case *ast.BinaryExpr:
+		h.write("Binary")
+		h.write(t.Op.String())
+		h.hashExpr(t.X)
+		h.hashExpr(t.Y)
+	case *ast.KeyValueExpr:
+		h.write("KeyValue")
+		h.hashExpr(t.Key)
+		h.hashExpr(t.Value)
+	default:
+		return false
+	}
+	return true
+}
+
+func (h *hasher) hashPrimaryExpr(e ast.Expr) bool {
+	switch t := e.(type) {
+	case *ast.Ident:
+		h.write("Ident")
+		h.name(t.Name)
+	case *ast.Ellipsis:
+		h.write("Ellipsis")
+		h.hashExpr(t.Elt)
+	case *ast.BasicLit:
+		h.write("BasicLit")
+		h.write(t.Kind.String())
+		h.write(t.Value)
+	case *ast.FuncLit:
+		h.write("FuncLit")
+		h.hashFuncType(t.Type)
+		h.hashStmt(t.Body)
+	case *ast.CompositeLit:
+		h.write("CompositeLit")
+		h.hashExpr(t.Type)
+		h.write(strconv.Itoa(len(t.Elts)))
+		for _, elt := range t.Elts {
+			h.hashExpr(elt)
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+func (h *hasher) hashSimpleStmt(s ast.Stmt) bool {
+	switch t := s.(type) {
+	case *ast.DeclStmt:
+		h.write("DeclStmt")
+		h.hashDecl(t.Decl)
+	case *ast.LabeledStmt:
+		h.write("Labeled")
+		if t.Label != nil {
+			h.name(t.Label.Name)
+		}
+		h.hashStmt(t.Stmt)
+	case *ast.ExprStmt:
+		h.write("ExprStmt")
+		h.hashExpr(t.X)
+	case *ast.SendStmt:
+		h.write("Send")
+		h.hashExpr(t.Chan)
+		h.hashExpr(t.Value)
+	case *ast.IncDecStmt:
+		h.write("IncDec")
+		h.write(t.Tok.String())
+		h.hashExpr(t.X)
+	default:
+		return false
+	}
+	return true
+}
+
 func (h *hasher) hashSpec(s ast.Spec) {
 	switch t := s.(type) {
 	case *ast.ValueSpec:
@@ -238,38 +347,36 @@ func (h *hasher) hashStmt(s ast.Stmt) {
 		h.write("nil-stmt")
 		return
 	}
+	if h.hashSimpleStmt(s) {
+		return
+	}
+	if h.hashTransferStmt(s) {
+		return
+	}
+	if h.hashControlStmt(s) {
+		return
+	}
+	if h.hashClauseStmt(s) {
+		return
+	}
+	h.write("unknown-stmt")
+}
+
+func (h *hasher) hashStmtList(list []ast.Stmt) {
+	h.write("stmtlist")
+	h.write(strconv.Itoa(len(list)))
+	for _, s := range list {
+		h.hashStmt(s)
+	}
+}
+
+func (h *hasher) hashTransferStmt(s ast.Stmt) bool {
 	switch t := s.(type) {
-	case *ast.DeclStmt:
-		h.write("DeclStmt")
-		h.hashDecl(t.Decl)
-	case *ast.LabeledStmt:
-		h.write("Labeled")
-		if t.Label != nil {
-			h.name(t.Label.Name)
-		}
-		h.hashStmt(t.Stmt)
-	case *ast.ExprStmt:
-		h.write("ExprStmt")
-		h.hashExpr(t.X)
-	case *ast.SendStmt:
-		h.write("Send")
-		h.hashExpr(t.Chan)
-		h.hashExpr(t.Value)
-	case *ast.IncDecStmt:
-		h.write("IncDec")
-		h.write(t.Tok.String())
-		h.hashExpr(t.X)
 	case *ast.AssignStmt:
 		h.write("Assign")
 		h.write(t.Tok.String())
-		h.write(strconv.Itoa(len(t.Lhs)))
-		for _, lhs := range t.Lhs {
-			h.hashExpr(lhs)
-		}
-		h.write(strconv.Itoa(len(t.Rhs)))
-		for _, rhs := range t.Rhs {
-			h.hashExpr(rhs)
-		}
+		h.hashExprList(t.Lhs)
+		h.hashExprList(t.Rhs)
 	case *ast.GoStmt:
 		h.write("Go")
 		h.hashExpr(t.Call)
@@ -288,63 +395,39 @@ func (h *hasher) hashStmt(s ast.Stmt) {
 		if t.Label != nil {
 			h.name(t.Label.Name)
 		}
-	case *ast.BlockStmt:
-		h.write("Block")
-		h.hashStmtList(t.List)
-	case *ast.IfStmt:
-		h.write("If")
-		h.hashStmt(t.Init)
-		h.hashExpr(t.Cond)
-		h.hashStmt(t.Body)
-		h.hashStmt(t.Else)
-	case *ast.CaseClause:
-		h.write("Case")
-		h.write(strconv.Itoa(len(t.List)))
-		for _, e := range t.List {
-			h.hashExpr(e)
-		}
-		h.hashStmtList(t.Body)
-	case *ast.SwitchStmt:
-		h.write("Switch")
-		h.hashStmt(t.Init)
-		h.hashExpr(t.Tag)
-		h.hashStmt(t.Body)
-	case *ast.TypeSwitchStmt:
-		h.write("TypeSwitch")
-		h.hashStmt(t.Init)
-		h.hashStmt(t.Assign)
-		h.hashStmt(t.Body)
-	case *ast.CommClause:
-		h.write("Comm")
-		h.hashStmt(t.Comm)
-		h.hashStmtList(t.Body)
-	case *ast.SelectStmt:
-		h.write("Select")
-		h.hashStmt(t.Body)
-	case *ast.ForStmt:
-		h.write("For")
-		h.hashStmt(t.Init)
-		h.hashExpr(t.Cond)
-		h.hashStmt(t.Post)
-		h.hashStmt(t.Body)
-	case *ast.RangeStmt:
-		h.write("Range")
-		h.write(t.Tok.String())
-		h.hashExpr(t.Key)
-		h.hashExpr(t.Value)
-		h.hashExpr(t.X)
-		h.hashStmt(t.Body)
 	default:
-		h.write("unknown-stmt")
+		return false
 	}
+	return true
 }
 
-func (h *hasher) hashStmtList(list []ast.Stmt) {
-	h.write("stmtlist")
-	h.write(strconv.Itoa(len(list)))
-	for _, s := range list {
-		h.hashStmt(s)
+func (h *hasher) hashTypeExpr(e ast.Expr) bool {
+	switch t := e.(type) {
+	case *ast.ArrayType:
+		h.write("Array")
+		h.hashExpr(t.Len)
+		h.hashExpr(t.Elt)
+	case *ast.StructType:
+		h.write("Struct")
+		h.hashFieldList(t.Fields)
+	case *ast.FuncType:
+		h.write("FuncType")
+		h.hashFuncType(t)
+	case *ast.InterfaceType:
+		h.write("Interface")
+		h.hashFieldList(t.Methods)
+	case *ast.MapType:
+		h.write("Map")
+		h.hashExpr(t.Key)
+		h.hashExpr(t.Value)
+	case *ast.ChanType:
+		h.write("Chan")
+		h.write(strconv.Itoa(int(t.Dir)))
+		h.hashExpr(t.Value)
+	default:
+		return false
 	}
+	return true
 }
 
 func (h *hasher) name(s string) {
