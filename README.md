@@ -61,8 +61,15 @@ for _, r := range findings {
 ## Checks
 
 ```sh
-go test -race -shuffle=on ./...
-go vet ./...
+mise install
+mise run setup                # install hk hooks through mise
+mise run fix                  # fix all files (or pass file paths)
+mise run check                # run the shared checks without fixes
+mise run test                 # tests with coverage
+mise run ci-tests             # race detector and shuffled tests
 ```
 
-`go mod tidy` uses `-e` because one pinned tool (`constable`) is private and otherwise breaks tidy on machines without its SSH access.
+`hk.pkl` selects the Go, TOML, and YAML hooks from `nnutter/hk-config` v2.12.0-0, matched to hk 2.12.0 in `mise.toml`.
+Development tools are installed by mise, not kept in the application's Go module.
+CI runs the same checks as local development.
+The commit-message hook uses Timber to add a Change-Id.
