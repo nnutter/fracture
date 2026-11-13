@@ -57,6 +57,18 @@ func (o Options) scope() string {
 	return cmp.Or(o.Scope, ScopeAuto)
 }
 
+//constable:nonmutating
+func (o Options) validate() error {
+	scope, format := o.scope(), o.format()
+	if !validScope(scope) || !validFormat(format) {
+		return fmt.Errorf("invalid options: scope must be auto|staged|worktree, format text|json")
+	}
+	if o.Commit != "" && scope != ScopeAuto {
+		return fmt.Errorf("--commit cannot be combined with --scope %s", scope)
+	}
+	return nil
+}
+
 // Run observes changes, detects refactorings, and writes the report.
 // It never modifies the repository.
 func Run(
@@ -86,18 +98,6 @@ func Run(
 		if _, err := fmt.Fprintf(stderr, "warning: some files were skipped: %v\n", detectErr); err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-//constable:nonmutating
-func (o Options) validate() error {
-	scope, format := o.scope(), o.format()
-	if !validScope(scope) || !validFormat(format) {
-		return fmt.Errorf("invalid options: scope must be auto|staged|worktree, format text|json")
-	}
-	if o.Commit != "" && scope != ScopeAuto {
-		return fmt.Errorf("--commit cannot be combined with --scope %s", scope)
 	}
 	return nil
 }

@@ -61,11 +61,11 @@ func (r RenameVariable) Describe() string {
 // Kind returns KindRenameVariable.
 func (r RenameVariable) Kind() Kind { return KindRenameVariable }
 
-// Path returns the file path.
-func (r RenameVariable) Path() string { return r.File }
-
 // Line returns the after-source line of the renamed name.
 func (r RenameVariable) Line() int { return r.AfterLine }
+
+// Path returns the file path.
+func (r RenameVariable) Path() string { return r.File }
 
 func (RenameVariable) sealedRefactoring() {}
 
@@ -86,11 +86,11 @@ func (r ExtractVariable) Describe() string {
 // Kind returns KindExtractVariable.
 func (r ExtractVariable) Kind() Kind { return KindExtractVariable }
 
-// Path returns the file path.
-func (r ExtractVariable) Path() string { return r.File }
-
 // Line returns the after-source line of the new variable.
 func (r ExtractVariable) Line() int { return r.AfterLine }
+
+// Path returns the file path.
+func (r ExtractVariable) Path() string { return r.File }
 
 func (ExtractVariable) sealedRefactoring() {}
 
@@ -112,11 +112,11 @@ func (r InlineVariable) Describe() string {
 // Kind returns KindInlineVariable.
 func (r InlineVariable) Kind() Kind { return KindInlineVariable }
 
-// Path returns the file path.
-func (r InlineVariable) Path() string { return r.File }
-
 // Line returns the after-source line of an inlined use.
 func (r InlineVariable) Line() int { return r.AfterLine }
+
+// Path returns the file path.
+func (r InlineVariable) Path() string { return r.File }
 
 func (InlineVariable) sealedRefactoring() {}
 
@@ -137,11 +137,11 @@ func (r ExtractFunction) Describe() string {
 // Kind returns KindExtractFunction.
 func (r ExtractFunction) Kind() Kind { return KindExtractFunction }
 
-// Path returns the file path.
-func (r ExtractFunction) Path() string { return r.File }
-
 // Line returns the after-source line of the new function.
 func (r ExtractFunction) Line() int { return r.AfterLine }
+
+// Path returns the file path.
+func (r ExtractFunction) Path() string { return r.File }
 
 func (ExtractFunction) sealedRefactoring() {}
 
@@ -162,10 +162,10 @@ func (r InlineFunction) Describe() string {
 // Kind returns KindInlineFunction.
 func (r InlineFunction) Kind() Kind { return KindInlineFunction }
 
-// Path returns the file path.
-func (r InlineFunction) Path() string { return r.File }
-
 // Line returns the after-source line of the inlined statements.
 func (r InlineFunction) Line() int { return r.AfterLine }
+
+// Path returns the file path.
+func (r InlineFunction) Path() string { return r.File }
 
 func (InlineFunction) sealedRefactoring() {}
