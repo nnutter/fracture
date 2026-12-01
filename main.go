@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"os"
 	"os/signal"
@@ -14,12 +15,12 @@ import (
 // Override it when building:
 //
 //	go build -ldflags "-X main.version=v1.2.3" .
-var version = "dev"
+var version string
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := cli.Execute(ctx, os.Args[1:], os.Stdout, os.Stderr, version); err != nil {
+	if err := cli.Execute(ctx, os.Args[1:], os.Stdout, os.Stderr, cmp.Or(version, "dev")); err != nil {
 		os.Exit(1)
 	}
 }
