@@ -8,13 +8,14 @@ on:
         description: Release tag to publish to nnutter/homebrew-tap
         required: true
         type: string
-permissions: {}
+permissions:
+  contents: read
 concurrency:
   group: update-tap
   cancel-in-progress: false
 jobs:
   update-formula:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       FORMULA_NAME: intent
@@ -39,7 +40,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Generate a token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
@@ -60,7 +61,8 @@ jobs:
           TAG: ${{ steps.release.outputs.tag }}
         run: |
           if grep -Fq "/archive/refs/tags/${TAG}.tar.gz" "Formula/${FORMULA_NAME}.rb" ||
-             grep -Fq "/releases/download/${TAG}/" "Formula/${FORMULA_NAME}.rb"; then
+             grep -Fq "/releases/download/${TAG}/" "Formula/${FORMULA_NAME}.rb" ||
+             grep -Fq "/tarball/${TAG}" "Formula/${FORMULA_NAME}.rb"; then
             echo "needed=false" >> "$GITHUB_OUTPUT"
             echo "Formula ${FORMULA_NAME} already uses ${TAG}."
           else
@@ -84,6 +86,7 @@ jobs:
         if: steps.needed.outputs.needed == 'true'
         env:
           FORMULA_NAME: ${{ env.FORMULA_NAME }}
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
         run: bin/update-formula "$FORMULA_NAME" "$TAG"
       - name: Push the formula branch
@@ -138,6 +141,6 @@ jobs:
         run: |
           gh pr merge \
             --repo "${TAP_OWNER}/${TAP_REPOSITORY}" \
-            --auto \
             --merge \
+            --auto \
             "$BRANCH_NAME"
