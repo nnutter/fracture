@@ -1,4 +1,4 @@
-// Command intent lists Go refactorings in observed repository changes.
+// Command intent separates Go refactors from other edits.
 package main
 
 import (
@@ -21,6 +21,6 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := cli.Execute(ctx, os.Args[1:], os.Stdout, os.Stderr, cmp.Or(version, "dev")); err != nil {
-		os.Exit(1)
+		os.Exit(cli.ExitCode(err))
 	}
 }
