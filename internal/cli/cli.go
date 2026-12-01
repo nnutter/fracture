@@ -1,4 +1,4 @@
-// Package cli wires the intent command tree to Fang.
+// Package cli wires the fracture command tree to Fang.
 package cli
 
 import (
@@ -9,14 +9,14 @@ import (
 	"charm.land/fang/v2"
 	"github.com/spf13/cobra"
 
-	"github.com/nnutter/intent/internal/cmd/intent/check"
-	"github.com/nnutter/intent/internal/cmd/intent/fix"
+	"github.com/nnutter/fracture/internal/cmd/fracture/check"
+	"github.com/nnutter/fracture/internal/cmd/fracture/fix"
 )
 
-// NewRootCmd builds the intent command.
+// NewRootCmd builds the fracture command.
 func NewRootCmd(version string) *cobra.Command {
 	root := new(cobra.Command{
-		Use:     "intent",
+		Use:     "fracture",
 		Short:   "Separate Go refactors from other edits",
 		Version: version,
 		Args:    cobra.NoArgs,

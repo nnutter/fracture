@@ -7,7 +7,7 @@ concurrency:
   group: release
   cancel-in-progress: false
 env:
-  BINARY: intent
+  BINARY: fracture
 jobs:
   build:
     permissions:

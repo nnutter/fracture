@@ -14,7 +14,7 @@ import (
 	"github.com/go-git/go-git/v6/plumbing/format/index"
 	"github.com/go-git/go-git/v6/plumbing/object"
 
-	"github.com/nnutter/intent/internal/refactor"
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 // Change records a changed path, with source bytes for comparable Go files.

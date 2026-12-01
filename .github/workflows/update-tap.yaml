@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      FORMULA_NAME: intent
+      FORMULA_NAME: fracture
       TAP_OWNER: nnutter
       TAP_REPOSITORY: homebrew-tap
     steps:

@@ -10,7 +10,7 @@ import (
 	"github.com/go-git/go-git/v6/plumbing/object"
 	"github.com/go-git/go-git/v6/plumbing/storer"
 
-	"github.com/nnutter/intent/internal/gitchange"
+	"github.com/nnutter/fracture/internal/gitchange"
 )
 
 // FixResult describes the plan and, when applied, the new commits.

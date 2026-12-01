@@ -92,7 +92,7 @@ func UpdateBranch(ctx context.Context, repo *git.Repository, original *plumbing.
 	storage := repo.Storer.(*filesystem.Storage)
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), "git",
 		"--git-dir", storage.Filesystem().Root(),
-		"update-ref", "--no-deref", "--create-reflog", "-m", "intent fix: split HEAD",
+		"update-ref", "--no-deref", "--create-reflog", "-m", "fracture fix: split HEAD",
 		original.Name().String(), next.String(), original.Hash().String(),
 	)
 	cmd.Env = slices.DeleteFunc(os.Environ(), func(entry string) bool { return strings.HasPrefix(entry, "GIT_") })

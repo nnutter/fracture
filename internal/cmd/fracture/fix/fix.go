@@ -1,4 +1,4 @@
-// Package fix implements the intent fix command.
+// Package fix implements the fracture fix command.
 package fix
 
 import (
@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nnutter/intent/internal/gitchange"
-	"github.com/nnutter/intent/internal/split"
+	"github.com/nnutter/fracture/internal/gitchange"
+	"github.com/nnutter/fracture/internal/split"
 )
 
 type options struct {

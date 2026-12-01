@@ -1,4 +1,4 @@
-module github.com/nnutter/intent
+module github.com/nnutter/fracture
 
 go 1.27.4
 

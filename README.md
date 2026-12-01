@@ -1,8 +1,8 @@
-# intent
+# fracture
 
-Use intent to find and split out Go refactors mixed with other edits before sending a change for review.
+Use fracture to find and split out Go refactors mixed with other edits before sending a change for review.
 
-Intent currently recognizes local variable renames with unambiguous bindings.
+Fracture currently recognizes local variable renames with unambiguous bindings.
 It uses go-git to inspect Git repositories, including linked worktrees.
 
 ## Quick start
@@ -13,19 +13,19 @@ go run . fix --dry-run
 go run . fix
 ```
 
-Run `intent check` to inspect staged changes when present, or the worktree otherwise.
+Run `fracture check` to inspect staged changes when present, or the worktree otherwise.
 Use `--scope staged` or `--scope worktree` to select a local snapshot explicitly.
 Use `--format json` for a machine-readable report and `--repo` to select a repository.
 The check exits with status 0 when it finds no supported mixed refactors, 1 when it reports a mixed change, and 2 when the check fails.
 
-Run `intent fix` from a clean branch to split a mixed `HEAD` into a refactor commit followed by the original message and remaining edits.
+Run `fracture fix` from a clean branch to split a mixed `HEAD` into a refactor commit followed by the original message and remaining edits.
 Fix requires an unsigned commit with exactly one parent and uses Git to update the branch and record the previous tip in the reflog.
 The final commit has the same tree as the original `HEAD`.
 
 ## Releases
 
 Push a `v*` tag to cut a release.
-The Release workflow builds `intent` for Linux and macOS on `amd64` and `arm64`, attaches the archives and `checksums.txt` to a draft GitHub release, and publishes it; publishing then updates the `intent` formula in `nnutter/homebrew-tap` via the Update Tap workflow.
+The Release workflow builds `fracture` for Linux and macOS on `amd64` and `arm64`, attaches the archives and `checksums.txt` to a draft GitHub release, and publishes it; publishing then updates the `fracture` formula in `nnutter/homebrew-tap` via the Update Tap workflow.
 Tag `master`, never a feature branch.
 
 ## Checks

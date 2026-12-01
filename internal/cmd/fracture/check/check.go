@@ -1,4 +1,4 @@
-// Package check implements the read-only intent check command.
+// Package check implements the read-only fracture check command.
 package check
 
 import (
@@ -10,8 +10,8 @@ import (
 	"github.com/go-git/go-git/v6"
 	"github.com/spf13/cobra"
 
-	"github.com/nnutter/intent/internal/gitchange"
-	"github.com/nnutter/intent/internal/split"
+	"github.com/nnutter/fracture/internal/gitchange"
+	"github.com/nnutter/fracture/internal/split"
 )
 
 // ErrMixed indicates that the command reported a mixed change.

@@ -1,4 +1,4 @@
-// Command intent separates Go refactors from other edits.
+// Command fracture separates Go refactors from other edits.
 package main
 
 import (
@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/nnutter/intent/internal/cli"
+	"github.com/nnutter/fracture/internal/cli"
 )
 
 // version is the binary version reported by --version.

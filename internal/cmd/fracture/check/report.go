@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/nnutter/intent/internal/gitchange"
-	"github.com/nnutter/intent/internal/split"
+	"github.com/nnutter/fracture/internal/gitchange"
+	"github.com/nnutter/fracture/internal/split"
 )
 
 type finding struct {

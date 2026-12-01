@@ -18,7 +18,7 @@ import (
 	"github.com/go-git/go-git/v6/plumbing"
 	"github.com/go-git/go-git/v6/plumbing/object"
 
-	"github.com/nnutter/intent/internal/refactor"
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 //constable:nonmutating

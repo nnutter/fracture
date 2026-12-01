@@ -6,8 +6,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nnutter/intent/internal/gitchange"
-	"github.com/nnutter/intent/internal/refactor"
+	"github.com/nnutter/fracture/internal/gitchange"
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 // Plan describes the intermediate sources and the paths with edits left over.
