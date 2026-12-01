@@ -1,6 +1,6 @@
 # intent
 
-Use intent to find Go refactors mixed with other edits before sending a change for review.
+Use intent to find and split out Go refactors mixed with other edits before sending a change for review.
 
 Intent currently recognizes local variable renames with unambiguous bindings.
 It uses go-git to inspect Git repositories, including linked worktrees.
@@ -9,12 +9,18 @@ It uses go-git to inspect Git repositories, including linked worktrees.
 
 ```sh
 go run . check --commit HEAD
+go run . fix --dry-run
+go run . fix
 ```
 
 Run `intent check` to inspect staged changes when present, or the worktree otherwise.
 Use `--scope staged` or `--scope worktree` to select a local snapshot explicitly.
 Use `--format json` for a machine-readable report and `--repo` to select a repository.
 The check exits with status 0 when it finds no supported mixed refactors, 1 when it reports a mixed change, and 2 when the check fails.
+
+Run `intent fix` from a clean branch to split a mixed `HEAD` into a refactor commit followed by the original message and remaining edits.
+Fix requires an unsigned commit with exactly one parent and uses Git to update the branch and record the previous tip in the reflog.
+The final commit has the same tree as the original `HEAD`.
 
 ## Releases
 

@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nnutter/intent/internal/cmd/intent/check"
+	"github.com/nnutter/intent/internal/cmd/intent/fix"
 )
 
 // NewRootCmd builds the intent command.
@@ -21,7 +22,7 @@ func NewRootCmd(version string) *cobra.Command {
 		Args:    cobra.NoArgs,
 	})
 	root.PersistentFlags().String("repo", ".", "path to the Git repository")
-	root.AddCommand(check.NewCommand())
+	root.AddCommand(check.NewCommand(), fix.NewCommand())
 	return root
 }
 

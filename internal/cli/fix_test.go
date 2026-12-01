@@ -1,0 +1,83 @@
+package cli
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/go-git/go-git/v6/plumbing/filemode"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestFixSplitsHeadAndPreservesItsTree(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is required to update the branch")
+	}
+	repo, dir := newRepo(t)
+	const path = "nested/a.go"
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "nested"), 0o755))
+	write(t, repo, path, originalSource)
+	base := commit(t, repo, "first")
+	write(t, repo, path, mixedSource)
+	require.NoError(t, os.Chmod(filepath.Join(dir, path), 0o755))
+	write(t, repo, "README", "notes\n")
+	original := commit(t, repo, "Change behavior")
+	originalCommit, err := repo.CommitObject(original)
+	require.NoError(t, err)
+
+	stdout, stderr, code := run(t, "fix", "--dry-run", "--repo", dir)
+	require.Zero(t, code, stderr)
+	assert.Contains(t, stdout, "Would split "+original.String())
+	tip, err := repo.Head()
+	require.NoError(t, err)
+	assert.Equal(t, original, tip.Hash())
+
+	stdout, stderr, code = run(t, "fix", "--repo", dir)
+	require.Zero(t, code, stderr)
+	assert.Contains(t, stdout, "Split "+original.String())
+
+	tip, err = repo.Head()
+	require.NoError(t, err)
+	remainder, err := repo.CommitObject(tip.Hash())
+	require.NoError(t, err)
+	assert.Equal(t, originalCommit.TreeHash, remainder.TreeHash)
+	assert.Equal(t, originalCommit.Message, remainder.Message)
+	refactor, err := remainder.Parent(0)
+	require.NoError(t, err)
+	require.Len(t, refactor.ParentHashes, 1)
+	assert.Equal(t, base, refactor.ParentHashes[0])
+	assert.True(t, strings.HasPrefix(refactor.Message, "Refactor:"))
+	file, err := refactor.File(path)
+	require.NoError(t, err)
+	source, err := file.Contents()
+	require.NoError(t, err)
+	assert.Equal(t, renamedSource, source)
+	assert.Equal(t, filemode.Regular, file.Mode)
+	assert.Empty(t, runGit(t, dir, "status", "--porcelain"))
+	assert.Equal(t, original.String(), runGit(t, dir, "rev-parse", "HEAD@{1}"))
+}
+
+func TestFixRefusesDirtyWorktreeWithoutChangingHead(t *testing.T) {
+	t.Parallel()
+	repo, dir := newRepo(t)
+	write(t, repo, "a.go", originalSource)
+	commit(t, repo, "first")
+	write(t, repo, "a.go", mixedSource)
+	original := commit(t, repo, "mixed")
+	write(t, repo, "a.go", renamedSource)
+
+	stdout, stderr, code := run(t, "fix", "--repo", dir)
+	assert.Equal(t, 2, code)
+	assert.Empty(t, stdout)
+	assert.Contains(t, stderr, "clean index and worktree")
+	tip, err := repo.Head()
+	require.NoError(t, err)
+	assert.Equal(t, original, tip.Hash())
+	source, err := os.ReadFile(filepath.Join(dir, "a.go"))
+	require.NoError(t, err)
+	assert.Equal(t, renamedSource, string(source))
+}

@@ -181,9 +181,17 @@ func TestCheckReadsSelectedCommitFromLinkedWorktree(t *testing.T) {
 	assert.Empty(t, stderr)
 	assert.Contains(t, stdout, "in commit ")
 	assert.Contains(t, stdout, "rename variable old to next")
+
+	original := runGit(t, mainDir, "rev-parse", "HEAD")
+	runGit(t, linkDir, "restore", "a.go")
+	_, stderr, code = run(t, "fix", "--repo", subdir)
+	require.Zero(t, code, stderr)
+	assert.Equal(t, original, runGit(t, mainDir, "rev-parse", "HEAD"))
+	assert.NotEqual(t, original, runGit(t, linkDir, "rev-parse", "HEAD"))
+	assert.Equal(t, original, runGit(t, linkDir, "rev-parse", "HEAD@{1}"))
 }
 
-func runGit(t *testing.T, dir string, args ...string) {
+func runGit(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.CommandContext(t.Context(), "git", args...)
 	cmd.Dir = dir
@@ -198,6 +206,7 @@ func runGit(t *testing.T, dir string, args ...string) {
 	)
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, "git %s: %s", strings.Join(args, " "), out)
+	return strings.TrimSpace(string(out))
 }
 
 func TestVersion(t *testing.T) {
