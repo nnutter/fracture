@@ -38,9 +38,13 @@ func replaceAroundOperands(c *syntaxContext, before, after ast.Expr, args, targe
 }
 
 func replaceAroundOperandSpan(c *syntaxContext, start, end, targetStart, targetEnd int, args, targetArgs []ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
-	argStart, argEnd := c.offset(args[0].Pos()), c.offset(args[len(args)-1].End())
 	prefix := c.after[targetStart:c.afterOffset(targetArgs[0].Pos())]
 	suffix := c.after[c.afterOffset(targetArgs[len(targetArgs)-1].End()):targetEnd]
+	return replaceOperandWrapper(c, start, end, args, prefix, suffix, finding)
+}
+
+func replaceOperandWrapper(c *syntaxContext, start, end int, args []ast.Expr, prefix, suffix []byte, finding syntaxRewrite) (sourceRewrite, bool) {
+	argStart, argEnd := c.offset(args[0].Pos()), c.offset(args[len(args)-1].End())
 	if hasComment(c.before[start:argStart]) || hasComment(c.before[argEnd:end]) {
 		return sourceRewrite{}, false
 	}

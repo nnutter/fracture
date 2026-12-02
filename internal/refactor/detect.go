@@ -46,7 +46,7 @@ func Detect(path string, before, after []byte) ([]Refactoring, error) {
 //constable:nonmutating
 func parseGoFile(path string, src []byte) (*ast.File, *token.FileSet, error) {
 	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, path, src, parser.SkipObjectResolution)
+	f, err := parser.ParseFile(fset, path, src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
 		return nil, nil, err
 	}
