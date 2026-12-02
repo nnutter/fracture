@@ -1,0 +1,6 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#88 (Expand call to math.Pow). Settings {'analyses': {'QF1005': True}}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

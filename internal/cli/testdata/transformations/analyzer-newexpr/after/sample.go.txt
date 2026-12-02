@@ -1,0 +1,6 @@
+package sample
+
+//go:fix inline
+func pointerTo(value int) *int { return new(value) }
+
+var Default = pointerTo(12)

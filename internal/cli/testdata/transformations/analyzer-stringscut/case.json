@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=strings.Cut 'sample.go:#0-#173'",
+  "difficulty": "2 (typed rewrite from stringscut)",
+  "findings": [
+    {
+      "kind": "stringscut",
+      "file": "sample.go",
+      "line": 6,
+      "description": "analyzer stringscut"
+    }
+  ]
+}

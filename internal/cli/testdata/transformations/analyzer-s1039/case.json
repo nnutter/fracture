@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#86 (Replace with string literal). Settings {'analyses': {'S1039': True}}.",
+  "difficulty": "2 (typed rewrite from S1039)",
+  "findings": [
+    {
+      "kind": "analyzer-s1039",
+      "file": "sample.go",
+      "line": 5,
+      "description": "Replace with string literal"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#121 (Simplify type switch). Settings {'analyses': {'S1034': True}}.",
+  "difficulty": "2 (control flow and bindings for s1034)",
+  "findings": [
+    {
+      "kind": "analyzer-s1034",
+      "file": "sample.go",
+      "line": 4,
+      "description": "Simplify type switch"
+    }
+  ]
+}

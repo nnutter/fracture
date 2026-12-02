@@ -1,0 +1,6 @@
+package sample
+
+func Copy(src []int) []int {
+	var dst []int
+	dst = append(dst, src...); return dst
+}

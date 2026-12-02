@@ -1,0 +1,5 @@
+package sample
+
+type point struct{ X int }
+
+var Samples = []point{{X: 6}}

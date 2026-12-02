@@ -1,0 +1,6 @@
+package sample
+
+func Value() int {
+	var n int = 3
+	return n
+}

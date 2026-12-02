@@ -1,0 +1,9 @@
+package sample
+
+func Name(n int) string {
+	switch {
+	case n == 1: return "one"
+	case n == 2: return "two"
+	}
+	return ""
+}

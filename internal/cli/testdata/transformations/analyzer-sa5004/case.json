@@ -1,0 +1,6 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#102 (Remove empty default branch). Settings {'analyses': {'SA5004': True}}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

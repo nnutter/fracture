@@ -1,0 +1,7 @@
+package sample
+
+import "slices"
+
+func Print(values []int) {
+	for _, value := range slices.Backward(values) { println(value) }
+}

@@ -1,0 +1,6 @@
+package sample
+
+func Draw(in chan int) int {
+	n := <-in
+	return n
+}

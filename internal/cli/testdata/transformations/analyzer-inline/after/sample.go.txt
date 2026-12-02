@@ -1,0 +1,6 @@
+package sample
+
+//go:fix inline
+func triple(value int) int { return value * 3 }
+
+func Triple(value int) int { return value * 3 }

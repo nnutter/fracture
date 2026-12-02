@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#154 (Replace Len/At loop with Tuple.Variables iteration). Settings {'analyses': {'stditerators': True}}.",
+  "difficulty": "2 (typed rewrite from stditerators)",
+  "findings": [
+    {
+      "kind": "analyzer-stditerators",
+      "file": "sample.go",
+      "line": 6,
+      "description": "Replace Len/At loop with Tuple.Variables iteration"
+    }
+  ]
+}

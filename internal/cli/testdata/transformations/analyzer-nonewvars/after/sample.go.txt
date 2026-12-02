@@ -1,0 +1,6 @@
+package sample
+
+func Next(n int) int {
+	n = n + 1
+	return n
+}

@@ -1,0 +1,9 @@
+package sample
+
+import ("errors"; "io/fs")
+
+func IsPath(err error) bool {
+	var e *fs.PathError
+	if errors.As(err, &e) { return e.Path != "" }
+	return false
+}

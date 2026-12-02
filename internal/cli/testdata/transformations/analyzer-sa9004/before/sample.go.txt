@@ -1,0 +1,8 @@
+package sample
+
+type Level int
+
+const (
+	Low Level = 1
+	High = 2
+)

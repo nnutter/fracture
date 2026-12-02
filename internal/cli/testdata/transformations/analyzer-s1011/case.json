@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#128 (Replace loop with call to append). Settings {'analyses': {'S1011': True}}.",
+  "difficulty": "2 (control flow and bindings for s1011)",
+  "findings": [
+    {
+      "kind": "analyzer-s1011",
+      "file": "sample.go",
+      "line": 5,
+      "description": "Replace loop with call to append"
+    }
+  ]
+}

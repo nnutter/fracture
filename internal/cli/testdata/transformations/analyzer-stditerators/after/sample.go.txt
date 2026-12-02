@@ -1,0 +1,10 @@
+package sample
+
+import "go/types"
+
+func Print(tuple *types.Tuple) {
+	for item := range tuple.Variables() {
+		item := item
+		println(item.Name())
+	}
+}

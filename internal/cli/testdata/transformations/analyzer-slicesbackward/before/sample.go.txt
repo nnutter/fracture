@@ -1,0 +1,5 @@
+package sample
+
+func Print(values []int) {
+	for i := len(values)-1; i >= 0; i-- { println(values[i]) }
+}

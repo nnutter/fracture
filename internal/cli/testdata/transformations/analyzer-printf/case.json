@@ -1,0 +1,6 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=%s 'sample.go:#0-#77'",
+  "remaining": [
+    "sample.go"
+  ]
+}

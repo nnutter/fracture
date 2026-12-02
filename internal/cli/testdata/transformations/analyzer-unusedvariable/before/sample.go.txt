@@ -1,0 +1,6 @@
+package sample
+
+func Value() int {
+	n := 2
+	return 1
+}

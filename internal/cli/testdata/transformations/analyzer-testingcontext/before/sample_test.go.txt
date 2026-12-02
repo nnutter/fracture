@@ -1,0 +1,9 @@
+package sample
+
+import ("context"; "testing")
+
+func TestValue(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	_ = ctx
+}

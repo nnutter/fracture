@@ -1,0 +1,6 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=JoinHostPort 'sample.go:#0-#151'",
+  "remaining": [
+    "sample.go"
+  ]
+}

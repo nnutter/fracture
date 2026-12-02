@@ -1,0 +1,10 @@
+package sample
+
+type Label struct {
+	DisplayName string
+}
+
+func NewLabel() Label {
+	old := Label{DisplayName: "sample"}
+	return old
+}

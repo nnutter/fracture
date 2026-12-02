@@ -1,0 +1,3 @@
+package sample
+
+func NegativeZero() float64 { return math.Copysign(0, -1) }

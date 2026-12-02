@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#172 (Remove unnecessary call to maps.Keys). Settings {'analyses': {'maprange': True}}.",
+  "difficulty": "2 (typed rewrite from maprange)",
+  "findings": [
+    {
+      "kind": "analyzer-maprange",
+      "file": "sample.go",
+      "line": 7,
+      "description": "Remove unnecessary call to maps.Keys"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#96 (Simplify use of bytes.Compare). Settings {'analyses': {'S1004': True}}.",
+  "difficulty": "2 (typed rewrite from S1004)",
+  "findings": [
+    {
+      "kind": "analyzer-s1004",
+      "file": "sample.go",
+      "line": 5,
+      "description": "Simplify use of bytes.Compare"
+    }
+  ]
+}

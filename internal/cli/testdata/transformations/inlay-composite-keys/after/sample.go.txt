@@ -1,0 +1,5 @@
+package sample
+
+type point struct{ x, y int }
+
+var Sample = point{x:4, y:9}

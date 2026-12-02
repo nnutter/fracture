@@ -1,0 +1,5 @@
+package sample
+
+import "strings"
+
+func Contains(text, part string) bool { return strings.Index(text, part) >= 0 }

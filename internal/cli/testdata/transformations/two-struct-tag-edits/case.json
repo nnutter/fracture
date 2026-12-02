@@ -1,0 +1,7 @@
+{
+  "origin": "gopls refactor.rewrite.addTags at sample.go:4:2 (Add struct tags). gopls refactor.rewrite.addTags at sample.go:8:2 (Add struct tags).",
+  "remaining": [
+    "sample.go"
+  ],
+  "standalone": true
+}

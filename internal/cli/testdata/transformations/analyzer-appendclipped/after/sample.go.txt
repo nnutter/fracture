@@ -1,0 +1,5 @@
+package sample
+
+import "slices"
+
+func Copy(values []int) []int { return slices.Clone(values) }

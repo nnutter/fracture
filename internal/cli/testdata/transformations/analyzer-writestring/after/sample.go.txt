@@ -1,0 +1,9 @@
+package sample
+
+import "strings"
+
+func Label(prefix, name string) string {
+	var result strings.Builder
+	result.WriteString(prefix);result.WriteString(name)
+	return result.String()
+}

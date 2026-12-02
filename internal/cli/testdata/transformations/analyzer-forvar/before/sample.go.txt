@@ -1,0 +1,10 @@
+package sample
+
+func Closures(data []int) []func() int {
+	var result []func() int
+	for _, item := range data {
+		item := item
+		result = append(result, func() int { return item })
+	}
+	return result
+}

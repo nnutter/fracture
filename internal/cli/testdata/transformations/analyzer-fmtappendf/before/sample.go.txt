@@ -1,0 +1,5 @@
+package sample
+
+import "fmt"
+
+func Label(n int) []byte { return []byte(fmt.Sprintf("%d", n)) }

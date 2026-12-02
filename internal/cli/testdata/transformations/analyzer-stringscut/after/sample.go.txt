@@ -1,0 +1,8 @@
+package sample
+
+import "strings"
+
+func Split(value string) (string,string) {
+	if before, after, ok := strings.Cut(value, ":"); ok { return before, after }
+	return value,""
+}

@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=TypeFor 'sample.go:#0-#82'",
+  "difficulty": "2 (typed rewrite from reflecttypefor)",
+  "findings": [
+    {
+      "kind": "reflecttypefor",
+      "file": "sample.go",
+      "line": 5,
+      "description": "analyzer reflecttypefor"
+    }
+  ]
+}

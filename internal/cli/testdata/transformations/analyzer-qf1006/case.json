@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#104 (Lift into loop condition). Settings {'analyses': {'QF1006': True}}.",
+  "difficulty": "2 (typed rewrite from QF1006)",
+  "findings": [
+    {
+      "kind": "analyzer-qf1006",
+      "file": "sample.go",
+      "line": 4,
+      "description": "Lift into loop condition"
+    }
+  ]
+}

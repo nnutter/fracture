@@ -1,0 +1,10 @@
+package sample
+
+type Label struct {
+	DisplayName string `json:"display_name"`
+}
+
+func NewLabel() Label {
+	label := Label{DisplayName: "review"}
+	return label
+}

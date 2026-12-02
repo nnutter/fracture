@@ -1,0 +1,9 @@
+package sample
+
+func Bound(input, threshold int) int {
+	result := input
+	if input < threshold {
+		result = threshold
+	}
+	return result
+}

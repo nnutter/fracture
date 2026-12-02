@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=unsafe.Add 'sample.go:#0-#147'",
+  "difficulty": "2 (typed rewrite from unsafefuncs)",
+  "findings": [
+    {
+      "kind": "unsafefuncs",
+      "file": "sample.go",
+      "line": 5,
+      "description": "analyzer unsafefuncs"
+    }
+  ]
+}

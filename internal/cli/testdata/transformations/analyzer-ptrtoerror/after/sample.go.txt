@@ -1,0 +1,8 @@
+package sample
+
+type failure struct{}
+
+var _ error = *new(failure)
+
+
+func (failure) Error() string { return "failure" }

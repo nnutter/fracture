@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix '-title=^Remove$' 'sample.go:#0-#57'",
+  "difficulty": "1 (local syntax rewrite from unreachable)",
+  "findings": [
+    {
+      "kind": "unreachable",
+      "file": "sample.go",
+      "line": 5,
+      "description": "analyzer unreachable"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+package sample
+
+type Alpha struct {
+	Label string `json:"label"`
+}
+
+type Beta struct {
+	Count int `json:"count"`
+}

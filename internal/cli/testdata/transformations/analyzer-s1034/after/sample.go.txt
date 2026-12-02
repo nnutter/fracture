@@ -1,0 +1,8 @@
+package sample
+
+func Value(value any) int {
+	switch value := value.(type) {
+	case int: return value
+	default: return 0
+	}
+}

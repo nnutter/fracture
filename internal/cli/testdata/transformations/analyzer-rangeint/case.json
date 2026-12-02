@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=range 'sample.go:#0-#110'",
+  "difficulty": "2 (control flow and bindings for rangeint)",
+  "findings": [
+    {
+      "kind": "rangeint",
+      "file": "sample.go",
+      "line": 5,
+      "description": "analyzer rangeint"
+    }
+  ]
+}

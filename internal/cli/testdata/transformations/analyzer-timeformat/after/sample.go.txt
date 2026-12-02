@@ -1,0 +1,5 @@
+package sample
+
+import "time"
+
+func Date(value time.Time) string { return value.Format("2006-01-02") }

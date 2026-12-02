@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#107 (Replace with call to time.Until). Settings {'analyses': {'S1024': True}}.",
+  "difficulty": "2 (typed rewrite from S1024)",
+  "findings": [
+    {
+      "kind": "analyzer-s1024",
+      "file": "sample.go",
+      "line": 5,
+      "description": "Replace with call to time.Until"
+    }
+  ]
+}

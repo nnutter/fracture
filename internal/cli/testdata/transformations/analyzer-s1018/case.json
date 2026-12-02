@@ -1,0 +1,6 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#125 (Use copy() instead of loop). Settings {'analyses': {'S1018': True}}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

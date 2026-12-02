@@ -1,0 +1,11 @@
+package sample
+
+import "strings"
+
+func Label(parts []string) string {
+	var label strings.Builder
+	for _, part := range parts {
+		label.WriteString(part)
+	}
+	return label.String()
+}

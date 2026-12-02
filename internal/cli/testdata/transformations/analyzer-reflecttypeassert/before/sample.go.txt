@@ -1,0 +1,8 @@
+package sample
+
+import "reflect"
+
+func Number(value reflect.Value) (int, bool) {
+	number, ok := value.Interface().(int)
+	return number, ok
+}

@@ -1,0 +1,7 @@
+package sample
+
+func Work(check func() bool, step func()) {
+	for {
+		if !check() { break }; step()
+	}
+}

@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix '-title=inline|triple' 'sample.go:#0-#133'",
+  "difficulty": "2 (typed rewrite from inline)",
+  "findings": [
+    {
+      "kind": "inline",
+      "file": "sample.go",
+      "line": 6,
+      "description": "analyzer inline"
+    }
+  ]
+}

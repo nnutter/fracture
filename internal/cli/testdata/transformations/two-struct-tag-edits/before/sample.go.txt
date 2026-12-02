@@ -1,0 +1,9 @@
+package sample
+
+type Alpha struct {
+	Label string
+}
+
+type Beta struct {
+	Count int
+}

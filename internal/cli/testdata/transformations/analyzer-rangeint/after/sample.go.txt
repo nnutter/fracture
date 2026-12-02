@@ -1,0 +1,7 @@
+package sample
+
+func Sum(count int) int {
+	var sum int
+	for i := range count { sum += i }
+	return sum
+}

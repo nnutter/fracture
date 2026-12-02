@@ -1,0 +1,5 @@
+package sample
+
+import "time"
+
+func Pause() { time.Sleep(5 * time.Nanosecond) }

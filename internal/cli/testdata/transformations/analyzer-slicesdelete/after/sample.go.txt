@@ -1,0 +1,5 @@
+package sample
+
+import "slices"
+
+func Remove(values []int, i int) []int { return slices.Delete(values, i, i+1) }

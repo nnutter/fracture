@@ -1,0 +1,9 @@
+package sample
+
+import "strings"
+
+func Count(text string) int {
+	var count int
+	for field := range strings.FieldsSeq(text) { count += len(field) }
+	return count
+}

@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=literal 'sample.go:#0-#129'",
+  "difficulty": "2 (typed rewrite from embedlit)",
+  "findings": [
+    {
+      "kind": "embedlit",
+      "file": "sample.go",
+      "line": 7,
+      "description": "analyzer embedlit"
+    }
+  ]
+}

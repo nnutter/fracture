@@ -1,0 +1,7 @@
+package sample
+
+func IndexSum(values []int) int {
+	var total int
+	for i := range values { total += i }
+	return total
+}

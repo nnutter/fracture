@@ -1,0 +1,5 @@
+package sample
+
+import "example.com/fracture-fixture/wrong"
+
+var Value = right.Value

@@ -1,0 +1,4 @@
+package sample
+
+//go:embed data.txt
+var label string

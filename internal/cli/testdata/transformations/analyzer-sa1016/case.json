@@ -1,0 +1,6 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#107 (Use syscall.SIGTERM instead of os.Kill). Settings {'analyses': {'SA1016': True}}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

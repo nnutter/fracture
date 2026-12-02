@@ -1,0 +1,9 @@
+package sample
+
+import "maps"
+
+func Keys(m map[string]int) []string {
+	var result []string
+	for key := range maps.Keys(m) { result = append(result, key) }
+	return result
+}

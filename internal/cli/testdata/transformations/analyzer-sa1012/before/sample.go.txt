@@ -1,0 +1,5 @@
+package sample
+
+import ("context"; "time")
+
+func Timeout() (context.Context, context.CancelFunc) { return context.WithTimeout(nil, time.Second) }

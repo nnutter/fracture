@@ -1,0 +1,6 @@
+package sample
+
+type point struct { X int }
+type shape struct { point }
+
+func X(s shape) int { return s.X }

@@ -1,0 +1,5 @@
+package sample
+
+import "unsafe"
+
+func ByteAt(base unsafe.Pointer, offset uintptr) unsafe.Pointer { return unsafe.Add(base, offset) }

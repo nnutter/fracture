@@ -1,0 +1,7 @@
+{
+  "origin": "gopls gopls.edit_go_directive for go.mod with workspace arguments {'URI': 'URI', 'Version': '1.27.0'}.",
+  "remaining": [
+    "go.mod"
+  ],
+  "standalone": true
+}

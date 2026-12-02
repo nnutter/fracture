@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix '-title=WaitGroup.Go|\\.Go' 'sample.go:#0-#156'",
+  "difficulty": "2 (typed rewrite from waitgroupgo)",
+  "findings": [
+    {
+      "kind": "waitgroupgo",
+      "file": "sample.go",
+      "line": 7,
+      "description": "analyzer waitgroupgo"
+    }
+  ]
+}

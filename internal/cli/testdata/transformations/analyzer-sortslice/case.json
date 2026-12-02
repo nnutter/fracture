@@ -1,0 +1,6 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#123 (Get a slice of the full array). Settings {'analyses': {'sortslice': True}}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#114 (Remove embedded field \"point\" from selector). Settings {'analyses': {'QF1008': True}}.",
+  "difficulty": "2 (typed rewrite from QF1008)",
+  "findings": [
+    {
+      "kind": "analyzer-qf1008",
+      "file": "sample.go",
+      "line": 6,
+      "description": "Remove embedded field \"point\" from selector"
+    }
+  ]
+}

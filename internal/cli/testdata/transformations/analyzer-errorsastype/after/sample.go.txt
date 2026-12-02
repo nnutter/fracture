@@ -1,0 +1,8 @@
+package sample
+
+import ("errors"; "io/fs")
+
+func IsPath(err error) bool {
+	if e, ok := errors.AsType[*fs.PathError](err); ok { return e.Path != "" }
+	return false
+}

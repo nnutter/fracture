@@ -1,0 +1,5 @@
+package sample
+
+import ("os"; "os/signal")
+
+func Observe(ch chan os.Signal) { signal.Notify(ch, syscall.SIGTERM) }

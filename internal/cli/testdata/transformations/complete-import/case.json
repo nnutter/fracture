@@ -1,0 +1,6 @@
+{
+  "origin": "gopls textDocument/completion for sample.go. Parameters {'params': {'position': {'line': 2, 'character': 23}}, 'label': 'ToUpper'}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#118 (Use fmt.Fprintf(...) instead of Write([]byte(fmt.Sprintf(...)))). Settings {'analyses': {'QF1012': True}}.",
+  "difficulty": "2 (typed rewrite from QF1012)",
+  "findings": [
+    {
+      "kind": "analyzer-qf1012",
+      "file": "sample.go",
+      "line": 6,
+      "description": "Use fmt.Fprintf(...) instead of Write([]byte(fmt.Sprintf(...)))"
+    }
+  ]
+}

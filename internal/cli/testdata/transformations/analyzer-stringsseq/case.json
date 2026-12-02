@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=FieldsSeq 'sample.go:#0-#163'",
+  "difficulty": "2 (typed rewrite from stringsseq)",
+  "findings": [
+    {
+      "kind": "stringsseq",
+      "file": "sample.go",
+      "line": 7,
+      "description": "analyzer stringsseq"
+    }
+  ]
+}

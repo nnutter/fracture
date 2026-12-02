@@ -1,0 +1,7 @@
+package sample
+
+import "sync/atomic"
+
+var count int64
+
+func Increment() int64 { return atomic.AddInt64(&count, 1) }

@@ -1,0 +1,5 @@
+package sample
+
+func Add(counts map[string]int, key string) {
+	if _, ok := counts[key]; ok { counts[key]++ } else { counts[key] = 1 }
+}

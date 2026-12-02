@@ -1,0 +1,6 @@
+package sample
+
+func Value() int {
+	return 1
+	return 2
+}

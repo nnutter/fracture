@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=slices.Clip 'sample.go:#0-#90'",
+  "difficulty": "2 (typed rewrite from slicesclip)",
+  "findings": [
+    {
+      "kind": "slicesclip",
+      "file": "sample.go",
+      "line": 3,
+      "description": "analyzer slicesclip"
+    }
+  ]
+}

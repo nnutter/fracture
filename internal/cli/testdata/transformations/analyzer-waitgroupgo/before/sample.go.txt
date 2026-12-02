@@ -1,0 +1,13 @@
+package sample
+
+import "sync"
+
+func Work(fn func()) {
+	var group sync.WaitGroup
+	group.Add(1)
+	go func() {
+		defer group.Done()
+		fn()
+	}()
+	group.Wait()
+}

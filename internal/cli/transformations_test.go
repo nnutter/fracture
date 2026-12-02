@@ -111,7 +111,6 @@ func transformationCases(fixtures []transformationFixture) []transformationCase 
 
 func checkTransformationFixtures(t *testing.T, fixtures fs.FS, module []byte, parts ...transformationFixture) {
 	t.Helper()
-	t.Parallel()
 	var unsupported []string
 	for _, part := range parts {
 		if part.Difficulty != "" && !slices.Contains(unsupported, part.Difficulty) {
@@ -121,6 +120,7 @@ func checkTransformationFixtures(t *testing.T, fixtures fs.FS, module []byte, pa
 	if len(unsupported) != 0 {
 		t.Skipf("unimplemented (%s)", strings.Join(unsupported, ", "))
 	}
+	t.Parallel()
 
 	before, after, want := composeTransformations(t, fixtures, parts)
 	dir := installTransformationTrees(t, module, before, after)
@@ -206,7 +206,12 @@ func readTransformationTree(t *testing.T, fixtures fs.FS, name, side, prefix str
 		if err != nil {
 			return err
 		}
-		files[path.Join(prefix, strings.TrimSuffix(file, ".txt"))] = string(content)
+		source := string(content)
+		if prefix != "" {
+			const fixtureImport = `"example.com/fracture-fixture/`
+			source = strings.ReplaceAll(source, fixtureImport, fixtureImport+prefix+"/")
+		}
+		files[path.Join(prefix, strings.TrimSuffix(file, ".txt"))] = source
 		return nil
 	}))
 }

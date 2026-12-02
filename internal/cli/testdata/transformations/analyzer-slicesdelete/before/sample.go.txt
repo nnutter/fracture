@@ -1,0 +1,3 @@
+package sample
+
+func Remove(values []int, i int) []int { return append(values[:i], values[i+1:]...) }

@@ -1,0 +1,7 @@
+package sample
+
+func Copy(src []int) []int {
+	dst := make([]int, len(src))
+	for i, item := range src { dst[i] = item }
+	return dst
+}

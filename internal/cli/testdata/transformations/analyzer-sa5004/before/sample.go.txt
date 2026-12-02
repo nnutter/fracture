@@ -1,0 +1,5 @@
+package sample
+
+func Listen(ch chan int) {
+	for { select { case n := <-ch: println(n); default: } }
+}

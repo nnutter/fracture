@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=atomic 'sample.go:#0-#116'",
+  "difficulty": "3 (declarations and references for atomictypes)",
+  "findings": [
+    {
+      "kind": "atomictypes",
+      "file": "sample.go",
+      "line": 5,
+      "description": "analyzer atomictypes"
+    }
+  ]
+}

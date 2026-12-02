@@ -1,0 +1,5 @@
+package sample
+
+func Shift(values []int, count, offset int) {
+	copy(values[:count], values[offset:])
+}

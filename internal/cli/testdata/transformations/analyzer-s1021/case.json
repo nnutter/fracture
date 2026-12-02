@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#65 (Merge declaration with assignment). Settings {'analyses': {'S1021': True}}.",
+  "difficulty": "2 (typed rewrite from S1021)",
+  "findings": [
+    {
+      "kind": "analyzer-s1021",
+      "file": "sample.go",
+      "line": 4,
+      "description": "Merge declaration with assignment"
+    }
+  ]
+}

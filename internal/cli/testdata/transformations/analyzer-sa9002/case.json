@@ -1,0 +1,6 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#92 (Fix octal literal). Settings {'analyses': {'SA9002': True}}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

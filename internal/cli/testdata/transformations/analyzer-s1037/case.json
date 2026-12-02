@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#105 (Use time.Sleep). Settings {'analyses': {'S1037': True}}.",
+  "difficulty": "2 (typed rewrite from S1037)",
+  "findings": [
+    {
+      "kind": "analyzer-s1037",
+      "file": "sample.go",
+      "line": 6,
+      "description": "Use time.Sleep"
+    }
+  ]
+}

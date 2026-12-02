@@ -1,0 +1,3 @@
+package sample
+
+func Copy(values []int) []int { return append([]int(nil),values...) }

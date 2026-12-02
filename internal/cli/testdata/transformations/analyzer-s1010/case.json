@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#79 (Simplify slice expression). Settings {'analyses': {'S1010': True}}.",
+  "difficulty": "2 (typed rewrite from S1010)",
+  "findings": [
+    {
+      "kind": "analyzer-s1010",
+      "file": "sample.go",
+      "line": 3,
+      "description": "Simplify slice expression"
+    }
+  ]
+}

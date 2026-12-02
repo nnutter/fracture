@@ -1,0 +1,5 @@
+package sample
+
+func Copy(dst, src map[string]int) {
+	for key, value := range src { dst[key] = value }
+}

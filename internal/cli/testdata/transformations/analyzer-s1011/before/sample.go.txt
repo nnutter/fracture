@@ -1,0 +1,6 @@
+package sample
+
+func Copy(src []int) []int {
+	var dst []int
+	for _, item := range src { dst = append(dst, item) }; return dst
+}

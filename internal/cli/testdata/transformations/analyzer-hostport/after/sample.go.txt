@@ -1,0 +1,5 @@
+package sample
+
+import ("fmt"; "net")
+
+func Dial(host string, port int) (net.Conn, error) { return net.Dial("tcp", net.JoinHostPort(host, fmt.Sprintf("%d", port))) }

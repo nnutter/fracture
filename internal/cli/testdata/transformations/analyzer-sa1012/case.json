@@ -1,0 +1,6 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#146 (Use context.TODO). Settings {'analyses': {'SA1012': True}}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

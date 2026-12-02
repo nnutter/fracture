@@ -1,0 +1,6 @@
+{
+  "origin": "gopls gopls.add_import for sample.go with workspace arguments {'URI': 'URI', 'ImportPath': 'strings'}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "origin": "gopls quickfix at sample.go:3:1 (Replace append with slices.Delete). Settings {'analyses': {'slicesdelete': True}}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

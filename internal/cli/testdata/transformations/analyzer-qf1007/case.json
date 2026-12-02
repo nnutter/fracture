@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#96 (Merge conditional assignment into variable declaration). Settings {'analyses': {'QF1007': True}}.",
+  "difficulty": "2 (typed rewrite from QF1007)",
+  "findings": [
+    {
+      "kind": "analyzer-qf1007",
+      "file": "sample.go",
+      "line": 4,
+      "description": "Merge conditional assignment into variable declaration"
+    }
+  ]
+}

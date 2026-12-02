@@ -1,0 +1,5 @@
+package sample
+
+func pointerTo(value int) *int { return &value }
+
+var Default = pointerTo(12)

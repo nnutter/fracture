@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#112 (Use strings.ReplaceAll instead). Settings {'analyses': {'QF1004': True}}.",
+  "difficulty": "2 (typed rewrite from QF1004)",
+  "findings": [
+    {
+      "kind": "analyzer-qf1004",
+      "file": "sample.go",
+      "line": 5,
+      "description": "Use strings.ReplaceAll instead"
+    }
+  ]
+}

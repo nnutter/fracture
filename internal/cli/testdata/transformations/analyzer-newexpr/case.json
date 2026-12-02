@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=new 'sample.go:#0-#94'",
+  "difficulty": "3 (declarations and references for newexpr)",
+  "findings": [
+    {
+      "kind": "newexpr",
+      "file": "sample.go",
+      "line": 3,
+      "description": "analyzer newexpr"
+    }
+  ]
+}

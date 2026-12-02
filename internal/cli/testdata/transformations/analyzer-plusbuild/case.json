@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=build 'sample.go:#0-#80'",
+  "difficulty": "1 (local syntax rewrite from plusbuild)",
+  "findings": [
+    {
+      "kind": "plusbuild",
+      "file": "sample.go",
+      "line": 2,
+      "description": "analyzer plusbuild"
+    }
+  ]
+}

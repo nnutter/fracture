@@ -1,0 +1,5 @@
+package sample
+
+import "sort"
+
+func Order(data []string) []string { data = sort.StringSlice(data); return data }

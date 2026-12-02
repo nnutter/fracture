@@ -1,0 +1,7 @@
+package sample
+
+import "slices"
+
+import "sort"
+
+func Sort(values []int) { slices.Sort(values) }

@@ -1,0 +1,9 @@
+package sample
+
+func Label(parts []string) string {
+	var label string
+	for _, part := range parts {
+		label += part
+	}
+	return label
+}

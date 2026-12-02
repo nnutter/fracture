@@ -1,0 +1,6 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix '-title=Remove variable' 'sample.go:#0-#55'",
+  "remaining": [
+    "sample.go"
+  ]
+}

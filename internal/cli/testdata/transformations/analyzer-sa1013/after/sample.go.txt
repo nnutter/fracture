@@ -1,0 +1,5 @@
+package sample
+
+import "io"
+
+func Seek(r io.Seeker) (int64, error) { return r.Seek(12, io.SeekStart) }

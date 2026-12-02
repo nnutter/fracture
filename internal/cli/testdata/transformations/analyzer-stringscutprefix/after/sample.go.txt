@@ -1,0 +1,8 @@
+package sample
+
+import "strings"
+
+func Strip(value string) string {
+	if after, ok :=strings.CutPrefix(value, "x"); ok  { return after }
+	return value
+}

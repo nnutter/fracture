@@ -1,0 +1,12 @@
+{
+  "origin": "gopls source.organizeImports at sample.go:1:1 (Organize Imports).",
+  "difficulty": "2 (explicit import alias)",
+  "findings": [
+    {
+      "kind": "rename-import",
+      "file": "sample.go",
+      "line": 1,
+      "description": "rename import"
+    }
+  ]
+}

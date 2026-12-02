@@ -1,0 +1,7 @@
+package sample
+
+import ("fmt"; "io")
+
+func Write(w io.Writer, n int) {
+	fmt.Fprintf(w, "value=%d", n)
+}

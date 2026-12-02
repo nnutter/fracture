@@ -1,0 +1,5 @@
+package sample
+
+import "bytes"
+
+func Same(a, b []byte) bool { return bytes.Compare(a, b) == 0 }

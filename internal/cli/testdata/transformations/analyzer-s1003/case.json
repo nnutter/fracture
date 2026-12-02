@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#114 (Simplify use of strings.Index). Settings {'analyses': {'S1003': True}}.",
+  "difficulty": "2 (typed rewrite from S1003)",
+  "findings": [
+    {
+      "kind": "analyzer-s1003",
+      "file": "sample.go",
+      "line": 5,
+      "description": "Simplify use of strings.Index"
+    }
+  ]
+}

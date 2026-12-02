@@ -1,0 +1,7 @@
+package sample
+
+import "time"
+
+func Pause(delay time.Duration) {
+	time.Sleep(delay)
+}

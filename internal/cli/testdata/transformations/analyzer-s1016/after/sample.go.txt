@@ -1,0 +1,6 @@
+package sample
+
+type point struct { X int }
+type coordinate struct { X int }
+
+func Convert(src point) coordinate { return coordinate(src) }

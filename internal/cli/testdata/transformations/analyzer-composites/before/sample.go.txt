@@ -1,0 +1,5 @@
+package sample
+
+import "example.com/fracture-fixture/coordinate"
+
+var Demo = coordinate.Point{12, 16}

@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix -title=slices.Contains 'sample.go:#0-#146'",
+  "difficulty": "2 (typed rewrite from slicescontains)",
+  "findings": [
+    {
+      "kind": "slicescontains",
+      "file": "sample.go",
+      "line": 3,
+      "description": "analyzer slicescontains"
+    }
+  ]
+}

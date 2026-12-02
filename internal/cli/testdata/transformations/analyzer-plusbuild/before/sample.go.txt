@@ -1,0 +1,6 @@
+//go:build linux
+// +build linux
+
+package sample
+
+func Value() int { return 1 }

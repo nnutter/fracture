@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#119 (Remove guard). Settings {'analyses': {'S1033': True}}.",
+  "difficulty": "2 (control flow and bindings for s1033)",
+  "findings": [
+    {
+      "kind": "analyzer-s1033",
+      "file": "sample.go",
+      "line": 4,
+      "description": "Remove guard"
+    }
+  ]
+}

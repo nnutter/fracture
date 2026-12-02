@@ -1,0 +1,8 @@
+package sample
+
+import "reflect"
+
+func Number(value reflect.Value) (int, bool) {
+	number, ok := reflect.TypeAssert[int](value)
+	return number, ok
+}

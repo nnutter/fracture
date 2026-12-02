@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#126 (Use http.StatusPermanentRedirect instead of 308). Settings {'analyses': {'ST1013': True}}.",
+  "difficulty": "2 (typed rewrite from ST1013)",
+  "findings": [
+    {
+      "kind": "analyzer-st1013",
+      "file": "sample.go",
+      "line": 5,
+      "description": "Use http.StatusPermanentRedirect instead of 308"
+    }
+  ]
+}

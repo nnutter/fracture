@@ -1,0 +1,8 @@
+package sample
+
+func Has(values []int, target int) bool {
+	for _, value := range values {
+		if value == target { return true }
+	}
+	return false
+}

@@ -1,0 +1,9 @@
+package sample
+
+import "testing"
+
+func BenchmarkCount(b *testing.B) {
+	for i := 0; b.Loop(); i++ {
+		_ = i
+	}
+}

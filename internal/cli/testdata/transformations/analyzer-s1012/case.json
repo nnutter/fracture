@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#108 (Replace with call to time.Since). Settings {'analyses': {'S1012': True}}.",
+  "difficulty": "2 (typed rewrite from S1012)",
+  "findings": [
+    {
+      "kind": "analyzer-s1012",
+      "file": "sample.go",
+      "line": 5,
+      "description": "Replace with call to time.Since"
+    }
+  ]
+}

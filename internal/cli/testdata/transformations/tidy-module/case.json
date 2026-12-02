@@ -1,0 +1,7 @@
+{
+  "origin": "gopls gopls.tidy for go.mod with workspace arguments {'URIs': ['URI']}.",
+  "remaining": [
+    "go.mod"
+  ],
+  "standalone": true
+}

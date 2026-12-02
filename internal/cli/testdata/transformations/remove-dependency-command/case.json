@@ -1,0 +1,7 @@
+{
+  "origin": "gopls gopls.remove_dependency for go.mod with workspace arguments {'URI': 'URI', 'ModulePath': 'example.com/unused', 'OnlyDiagnostic': False}.",
+  "remaining": [
+    "go.mod"
+  ],
+  "standalone": true
+}

@@ -1,0 +1,12 @@
+{
+  "origin": "gopls quickfix at sample.go:#0-#86 (Replace append with slices.Clone). Settings {'analyses': {'appendclipped': True}}.",
+  "difficulty": "2 (typed rewrite from appendclipped)",
+  "findings": [
+    {
+      "kind": "analyzer-appendclipped",
+      "file": "sample.go",
+      "line": 3,
+      "description": "Replace append with slices.Clone"
+    }
+  ]
+}

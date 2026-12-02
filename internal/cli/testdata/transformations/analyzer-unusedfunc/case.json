@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix '-title=Delete function' 'sample.go:#0-#50'",
+  "difficulty": "2 (typed rewrite from unusedfunc)",
+  "findings": [
+    {
+      "kind": "unusedfunc",
+      "file": "sample.go",
+      "line": 3,
+      "description": "analyzer unusedfunc"
+    }
+  ]
+}

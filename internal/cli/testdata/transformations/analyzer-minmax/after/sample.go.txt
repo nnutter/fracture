@@ -1,0 +1,6 @@
+package sample
+
+func Bound(input, threshold int) int {
+	result := max(input, threshold)
+	return result
+}

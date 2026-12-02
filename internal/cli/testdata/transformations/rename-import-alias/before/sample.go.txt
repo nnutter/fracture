@@ -1,0 +1,5 @@
+package sample
+
+import old "fmt"
+
+func Label() string { return old.Sprint(2) }
