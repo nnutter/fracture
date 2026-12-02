@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"strconv"
 )
 
 func formattingRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
@@ -29,9 +30,20 @@ func simplifyFormatting(c *syntaxContext, call *ast.CallExpr, after ast.Expr) (s
 	if after == nil {
 		return sourceRewrite{}, false
 	}
-	if len(call.Args) != 1 {
+	if call.Ellipsis.IsValid() {
 		return sourceRewrite{}, false
 	}
+	switch len(call.Args) {
+	case 1:
+		return sprintLiteral(c, call, after)
+	case 2:
+		return sprintfString(c, call, after)
+	default:
+		return sourceRewrite{}, false
+	}
+}
+
+func sprintLiteral(c *syntaxContext, call *ast.CallExpr, after ast.Expr) (sourceRewrite, bool) {
 	arg, ok := call.Args[0].(*ast.BasicLit)
 	if !ok {
 		return sourceRewrite{}, false
@@ -46,6 +58,35 @@ func simplifyFormatting(c *syntaxContext, call *ast.CallExpr, after ast.Expr) (s
 		return sourceRewrite{}, false
 	}
 	return unwrapFormatting(c, call, arg, after, "analyzer-s1039", "Replace with string literal")
+}
+
+func sprintfString(c *syntaxContext, call *ast.CallExpr, after ast.Expr) (sourceRewrite, bool) {
+	format, ok := call.Args[0].(*ast.BasicLit)
+	if !ok {
+		return sourceRewrite{}, false
+	}
+	if format.Kind != token.STRING {
+		return sourceRewrite{}, false
+	}
+	unquoted, err := strconv.Unquote(format.Value)
+	if err != nil {
+		return sourceRewrite{}, false
+	}
+	if unquoted != "%s" {
+		return sourceRewrite{}, false
+	}
+	arg, ok := call.Args[1].(*ast.Ident)
+	if !ok {
+		return sourceRewrite{}, false
+	}
+	bindings := c.localBindings()
+	if !packageFunction(bindings, call.Fun, "fmt", "Sprintf") {
+		return sourceRewrite{}, false
+	}
+	if !types.Identical(bindings.info.TypeOf(arg), types.Typ[types.String]) {
+		return sourceRewrite{}, false
+	}
+	return unwrapFormatting(c, call, arg, after, "analyzer-s1025", "Remove unnecessary call to fmt.Sprintf")
 }
 
 func unwrapFormatting(c *syntaxContext, call *ast.CallExpr, arg, after ast.Expr, kind Kind, description string) (sourceRewrite, bool) {

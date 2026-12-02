@@ -1,6 +1,5 @@
 {
   "origin": "gopls quickfix at sample.go:#0-#96 (Remove unnecessary call to fmt.Sprintf). Settings {'analyses': {'S1025': True}}.",
-  "difficulty": "2 (typed rewrite from S1025)",
   "findings": [
     {
       "kind": "analyzer-s1025",
