@@ -44,6 +44,27 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			intermediate: "func f(n int) int { _ = 1; total := n + 3; return total }",
 			kind:         refactor.KindExtractVariable,
 		},
+		{
+			name:         "fill struct next to edited initializer",
+			before:       "type Point struct{ X, Y int }; var origin, scale = Point{}, 1",
+			after:        "type Point struct{ X, Y int }; var origin, scale = Point{X: 0, Y: 0}, 2",
+			intermediate: "type Point struct{ X, Y int }; var origin, scale = Point{X: 0, Y: 0}, 1",
+			kind:         refactor.KindFillStruct,
+		},
+		{
+			name:         "leave a changed field value in the same literal",
+			before:       "type Point struct{ X, Y int }; var origin = Point{}",
+			after:        "type Point struct{ X, Y int }; var origin = Point{X: 1, Y: 0}",
+			intermediate: "type Point struct{ X, Y int }; var origin = Point{Y: 0}",
+			kind:         refactor.KindFillStruct,
+		},
+		{
+			name:         "fill struct with type-specific zeros",
+			before:       "type Fields struct{ X any; Y bool; Z *int }; var value = Fields{}",
+			after:        "type Fields struct{ X any; Y bool; Z *int }; var value = Fields{X: 0, Y: false, Z: nil}",
+			intermediate: "type Fields struct{ X any; Y bool; Z *int }; var value = Fields{Y: false, Z: nil}",
+			kind:         refactor.KindFillStruct,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

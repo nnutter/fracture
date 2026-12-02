@@ -18,23 +18,10 @@ func anyEdit(c *syntaxContext, change tokenChange) (sourceEdit, syntaxRewrite, b
 	if alias.text != "any" || !c.usesGoVersion("go1.18") {
 		return sourceEdit{}, syntaxRewrite{}, false
 	}
-	if !resolvesToBuiltinAny(c, start.offset) {
+	pos := c.positions.File(c.file.Pos()).Pos(start.offset)
+	if !c.resolvesToPredeclared("any", pos) {
 		return sourceEdit{}, syntaxRewrite{}, false
 	}
 	return sourceEdit{start.offset, close.offset + 1, alias.text},
 		syntaxRewrite{c.path, alias.line, KindUseAny, "analyzer any"}, true
-}
-
-func resolvesToBuiltinAny(c *syntaxContext, offset int) bool {
-	pkg := c.localBindings().pkg
-	if pkg == nil {
-		return false
-	}
-	pos := c.positions.File(c.file.Pos()).Pos(offset)
-	scope := pkg.Scope().Innermost(pos)
-	if scope == nil {
-		return false
-	}
-	_, object := scope.LookupParent("any", pos)
-	return c.isPredeclared("any", object)
 }

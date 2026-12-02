@@ -23,6 +23,7 @@ const (
 	KindSimplifyRange            Kind = "simplifyrange"
 	KindRemoveBlankReceive       Kind = "analyzer-s1005"
 	KindSimplifyCompositeLiteral Kind = "simplifycompositelit"
+	KindFillStruct               Kind = "fill-struct"
 	KindExtractConstant          Kind = "extract-constant"
 	KindExtractVariable          Kind = "extract-variable"
 	KindInlineVariable           Kind = "inline-variable"
