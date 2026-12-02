@@ -17,6 +17,7 @@ type syntaxContext struct {
 	afterFile       *ast.File
 	afterPositions  *token.FileSet
 	bindings        *localBindings
+	afterBindings   *localBindings
 	moduleGoVersion string
 	baseDeclares    func(packageName, name string) bool
 }
@@ -81,6 +82,13 @@ func (c *syntaxContext) resolvesToPredeclared(name string, pos token.Pos) bool {
 func (c *syntaxContext) sameNode(before, after ast.Node) bool {
 	return bytes.Equal(c.before[c.offset(before.Pos()):c.offset(before.End())],
 		c.after[c.afterOffset(after.Pos()):c.afterOffset(after.End())])
+}
+
+func (c *syntaxContext) targetBindings() *localBindings {
+	if c.afterBindings == nil {
+		c.afterBindings = new(typeCheckLocals(c.afterFile, c.afterPositions))
+	}
+	return c.afterBindings
 }
 
 func (c *syntaxContext) usesGoVersion(minimum string) bool {
