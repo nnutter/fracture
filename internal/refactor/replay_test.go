@@ -23,6 +23,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			intermediate: "func f(n int) (bool, int) { return n == 0, 1 }",
 			kind:         refactor.KindSwapComparisonOperands,
 		},
+		{
+			name:         "remove unreachable return",
+			before:       "func f() int { return 1; return 2 }",
+			after:        "func f() int { return 3 }",
+			intermediate: "func f() int { return 1 }",
+			kind:         refactor.KindRemoveUnreachableReturn,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

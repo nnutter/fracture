@@ -3,23 +3,7 @@ package refactor
 import (
 	"go/ast"
 	"go/token"
-	"sort"
 )
-
-// alignedSpan locates a node by the unchanged tokens that fall inside it.
-// A rewrite can move tokens past each other, so one node may span several
-// token changes while still having the same anchors on both sides.
-func alignedSpan(aligned []alignedToken, start, end int, after bool) [2]int {
-	search := func(offset int) int {
-		return sort.Search(len(aligned), func(i int) bool {
-			if after {
-				return aligned[i].after >= offset
-			}
-			return aligned[i].before >= offset
-		})
-	}
-	return [2]int{search(start), search(end)}
-}
 
 func comparisonSwaps(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
 	if len(aligned) == 0 || !c.parse() || !c.parseAfter() {

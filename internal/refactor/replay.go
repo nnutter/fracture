@@ -5,6 +5,7 @@ import (
 	"go/scanner"
 	"go/token"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode"
@@ -133,6 +134,21 @@ type alignedToken struct {
 	before, after int
 }
 
+// alignedSpan locates a node by the unchanged tokens that fall inside it.
+// A rewrite can move tokens past each other, so one node may span several
+// token changes while still having the same anchors on both sides.
+func alignedSpan(aligned []alignedToken, start, end int, after bool) [2]int {
+	search := func(offset int) int {
+		return sort.Search(len(aligned), func(i int) bool {
+			if after {
+				return aligned[i].after >= offset
+			}
+			return aligned[i].before >= offset
+		})
+	}
+	return [2]int{search(start), search(end)}
+}
+
 func alignTokens(before, after []sourceToken) ([]tokenChange, []alignedToken) {
 	if len(before)+len(after) > unicode.MaxRune-0x820 {
 		return nil, nil
@@ -200,8 +216,10 @@ func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
 			}
 		}
 	}
-	for _, swap := range comparisonSwaps(context, aligned) {
-		edits, findings = addRewrite(edits, findings, swap)
+	for _, match := range [...]structuralMatcher{comparisonSwaps, unreachableReturns} {
+		for _, rewrite := range match(context, aligned) {
+			edits, findings = addRewrite(edits, findings, rewrite)
+		}
 	}
 	return edits, findings
 }

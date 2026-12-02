@@ -85,3 +85,5 @@ func (c *syntaxContext) usesGoVersion(minimum string) bool {
 }
 
 type syntaxMatcher func(*syntaxContext, tokenChange) (sourceEdit, syntaxRewrite, bool)
+
+type structuralMatcher func(*syntaxContext, []alignedToken) []sourceRewrite
