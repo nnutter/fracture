@@ -18,6 +18,14 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain both operands when reflection reverses them",
+			before:       "import \"reflect\"; func f(a, b reflect.Value) { _, _ = a.Interface().(int) }",
+			after:        "import \"reflect\"; func f(a, b reflect.Value) { _, _ = reflect.TypeAssert[string](b) }",
+			intermediate: "import \"reflect\"; func f(a, b reflect.Value) { _, _ = reflect.TypeAssert[int](a) }",
+			kind:         "reflecttypeassert",
+			goVersion:    "go1.27",
+		},
+		{
 			name:         "retain a changed replacement string",
 			before:       "import \"strings\"; var word = strings.Replace(\"a\", \"a\", \"b\", -1)",
 			after:        "import \"strings\"; var word = strings.ReplaceAll(\"a\", \"a\", \"c\", )",

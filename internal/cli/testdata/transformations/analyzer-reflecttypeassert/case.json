@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=TypeAssert 'sample.go:#0-#141'",
-  "difficulty": "2 (typed rewrite from reflecttypeassert)",
   "findings": [
     {
       "kind": "reflecttypeassert",

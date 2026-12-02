@@ -1,6 +1,9 @@
 package refactor
 
-import "go/ast"
+import (
+	"go/ast"
+	"slices"
+)
 
 type expressionMatcher func(*syntaxContext, ast.Expr, ast.Expr) (sourceRewrite, bool)
 
@@ -16,6 +19,7 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		simplifyReplaceAll,
 		simplifyBytesCompare,
 		simplifyReflectTypeFor,
+		simplifyReflectTypeAssert,
 	}
 	var rewrites []sourceRewrite
 	for node := range ast.Preorder(c.file) {
@@ -39,6 +43,23 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		}
 	}
 	return rewrites
+}
+
+// replaceAroundSwappedOperands moves the two base expressions into the
+// target's syntax. The wrapper may change, but discarded text must be free
+// of comments.
+func replaceAroundSwappedOperands(c *syntaxContext, before, after ast.Expr, args, targetArgs [2]ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
+	start, end := c.offset(before.Pos()), c.offset(before.End())
+	firstStart, firstEnd := c.offset(args[0].Pos()), c.offset(args[0].End())
+	secondStart, secondEnd := c.offset(args[1].Pos()), c.offset(args[1].End())
+	prefix := c.after[c.afterOffset(after.Pos()):c.afterOffset(targetArgs[0].Pos())]
+	middle := c.after[c.afterOffset(targetArgs[0].End()):c.afterOffset(targetArgs[1].Pos())]
+	suffix := c.after[c.afterOffset(targetArgs[1].End()):c.afterOffset(after.End())]
+	if slices.ContainsFunc([][]byte{c.before[start:firstStart], c.before[firstEnd:secondStart], c.before[secondEnd:end], prefix, middle, suffix}, hasComment) {
+		return sourceRewrite{}, false
+	}
+	replacement := string(prefix) + string(c.before[secondStart:secondEnd]) + string(middle) + string(c.before[firstStart:firstEnd]) + string(suffix)
+	return sourceRewrite{edits: []sourceEdit{{start, end, replacement}}, finding: finding}, true
 }
 
 // replaceAroundOperands keeps the original operands and separators while
