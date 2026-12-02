@@ -117,6 +117,24 @@ func TestFixPreservesSameLineEdits(t *testing.T) {
 			after:        "func Ready(a, b bool) (bool, bool) { return !a || !b, a }",
 			companion:    "const true = false",
 		},
+		{
+			name:         "slice_lower_bound",
+			before:       "func Tail(values []int) []int { return values[2:len(values)] }",
+			intermediate: "func Tail(values []int) []int { return values[2:] }",
+			after:        "func Tail(values []int) []int { return values[3:] }",
+		},
+		{
+			name: "slice_lower_bound_with_side_effect",
+			before: "func Tail(values []int, a, b bool) (bool, []int) {\n" +
+				"\tlow := func() int { values = values[:1]; return 0 }\n" +
+				"\treturn !(a && b), values[low():len(values)]\n}",
+			intermediate: "func Tail(values []int, a, b bool) (bool, []int) {\n" +
+				"\tlow := func() int { values = values[:1]; return 0 }\n" +
+				"\treturn !a || !b, values[low():len(values)]\n}",
+			after: "func Tail(values []int, a, b bool) (bool, []int) {\n" +
+				"\tlow := func() int { values = values[:1]; return 0 }\n" +
+				"\treturn !a || !b, values[low():]\n}",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

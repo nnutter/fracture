@@ -167,7 +167,10 @@ func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
 		path: path, before: before, after: after,
 		moduleGoVersion: file.ModuleGoVersion, baseDeclares: file.BaseDeclares,
 	})
-	matchers := [...]syntaxMatcher{deMorganEdit, boolComparisonEdit, quoteEdit, anyEdit, redundantAssignmentEdit, blankBindingEdit, compositeTypeEdit, legacyBuildTagEdit}
+	matchers := [...]syntaxMatcher{
+		deMorganEdit, boolComparisonEdit, sliceHighEdit, quoteEdit, anyEdit,
+		redundantAssignmentEdit, blankBindingEdit, compositeTypeEdit, legacyBuildTagEdit,
+	}
 	for _, change := range alignTokens(scanSource(path, before), scanSource(path, after)) {
 		for _, match := range matchers {
 			edit, finding, ok := match(context, change)

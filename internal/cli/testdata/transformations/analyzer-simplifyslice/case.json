@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix '-title=Remove '\"'\"'len' 'sample.go:#0-#79'",
-  "difficulty": "1 (local syntax rewrite from simplifyslice)",
   "findings": [
     {
       "kind": "simplifyslice",

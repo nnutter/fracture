@@ -13,6 +13,7 @@ const (
 	KindChangeQuote              Kind = "change-quote"
 	KindDeMorgan                 Kind = "analyzer-qf1001"
 	KindSimplifyBoolComparison   Kind = "analyzer-s1002"
+	KindSimplifySlice            Kind = "simplifyslice"
 	KindUseAny                   Kind = "any"
 	KindRemoveLegacyBuildTag     Kind = "plusbuild"
 	KindDeleteSelfAssignment     Kind = "delete-self-assignment"
