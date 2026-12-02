@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain a changed header and key when removing canonicalization",
+			before:       "import \"net/http\"; func f(a, b http.Header) string { return a.Get(http.CanonicalHeaderKey(\"Content-Type\")) }",
+			after:        "import \"net/http\"; func f(a, b http.Header) string { return b.Get(\"Accept\") }",
+			intermediate: "import \"net/http\"; func f(a, b http.Header) string { return a.Get(\"Content-Type\") }",
+			kind:         "analyzer-s1035",
+		},
+		{
 			name:         "retain an assigned value when merging an initializer",
 			before:       "func f() int { var n int; n = 3; return n }",
 			after:        "func f() int { var n int = 4; return n }",
@@ -136,6 +143,19 @@ func TestReplaySharesRequiredImport(t *testing.T) {
 	assert.Equal(t, "slicesclip", string(findings[0].Kind()))
 	assert.Equal(t, "slicesclip", string(findings[1].Kind()))
 	assert.Equal(t, intermediate, string(source))
+}
+
+func TestReplayLeavesCanonicalizationWhenOnlyTheKeyChanges(t *testing.T) {
+	t.Parallel()
+
+	const before = "package sample\nimport \"net/http\"; func f(h http.Header) string { return h.Get(http.CanonicalHeaderKey(\"Content-Type\")) }"
+	const after = "package sample\nimport \"net/http\"; func f(h http.Header) string { return h.Get(http.CanonicalHeaderKey(\"Accept\")) }"
+	source, findings, err := refactor.Replay(refactor.FileChange{
+		Path: "sample.go", Before: []byte(before), After: []byte(after),
+	})
+	require.NoError(t, err)
+	assert.Empty(t, findings)
+	assert.Equal(t, before, string(source))
 }
 
 func TestReplayLeavesExtractionThatNeedsNewReturnType(t *testing.T) {

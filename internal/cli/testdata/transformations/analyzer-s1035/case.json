@@ -1,6 +1,5 @@
 {
   "origin": "gopls quickfix at sample.go:#0-#126 (Remove call to CanonicalHeaderKey). Settings {'analyses': {'S1035': True}}.",
-  "difficulty": "2 (typed rewrite from S1035)",
   "findings": [
     {
       "kind": "analyzer-s1035",
