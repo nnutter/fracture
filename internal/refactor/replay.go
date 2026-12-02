@@ -48,7 +48,7 @@ func scanSource(path string, source []byte) []sourceToken {
 		if text == "" {
 			text = kind.String()
 		}
-		tokens = append(tokens, sourceToken{kind, text, file.Offset(pos), file.Line(pos)})
+		tokens = append(tokens, sourceToken{kind, text, file.Offset(pos), file.PositionFor(pos, false).Line})
 	}
 }
 
@@ -80,6 +80,18 @@ func tokenIDs(tokens []sourceToken, ids map[tokenKey]rune, next rune) ([]rune, r
 
 type tokenChange struct {
 	before, after []sourceToken
+	nextAfterLine int
+}
+
+func (change tokenChange) changed() bool {
+	return len(change.before)+len(change.after) != 0
+}
+
+func (change tokenChange) withNextLine(after []sourceToken) tokenChange {
+	if len(after) != 0 {
+		change.nextAfterLine = after[0].line
+	}
+	return change
 }
 
 func alignTokens(before, after []sourceToken) []tokenChange {
@@ -97,7 +109,7 @@ func alignTokens(before, after []sourceToken) []tokenChange {
 		switch part.Type {
 		case diffmatchpatch.DiffEqual:
 			if pending.changed() {
-				changes = append(changes, pending)
+				changes = append(changes, pending.withNextLine(after))
 			}
 			pending = tokenChange{}
 			before, after = before[n:], after[n:]
@@ -108,13 +120,9 @@ func alignTokens(before, after []sourceToken) []tokenChange {
 		}
 	}
 	if pending.changed() {
-		changes = append(changes, pending)
+		changes = append(changes, pending.withNextLine(after))
 	}
 	return changes
-}
-
-func (change tokenChange) changed() bool {
-	return len(change.before)+len(change.after) != 0
 }
 
 func syntaxEdits(path string, before, after []byte) ([]sourceEdit, []Refactoring) {
@@ -129,47 +137,62 @@ func syntaxEdits(path string, before, after []byte) ([]sourceEdit, []Refactoring
 	}
 	var edits []sourceEdit
 	var findings []Refactoring
+	context := new(syntaxContext{path: path, before: before, after: after})
+	matchers := [...]syntaxMatcher{quoteEdit, selfAssignmentEdit}
 	for _, change := range alignTokens(scanSource(path, before), scanSource(path, after)) {
-		if edit, line, ok := quoteEdit(before, change); ok {
-			edits = append(edits, edit)
-			findings = append(findings, syntaxRewrite{path, line, KindChangeQuote, "change quote"})
+		for _, match := range matchers {
+			edit, finding, ok := match(context, change)
+			if ok {
+				edits = append(edits, edit)
+				findings = append(findings, finding)
+				break
+			}
 		}
 	}
 	return edits, findings
 }
 
-func quoteEdit(source []byte, change tokenChange) (sourceEdit, int, bool) {
+func quoteEdit(c *syntaxContext, change tokenChange) (sourceEdit, syntaxRewrite, bool) {
 	if len(change.before) != 1 {
-		return sourceEdit{}, 0, false
+		return sourceEdit{}, syntaxRewrite{}, false
 	}
 	if len(change.after) != 1 {
-		return sourceEdit{}, 0, false
+		return sourceEdit{}, syntaxRewrite{}, false
 	}
 	before, after := change.before[0], change.after[0]
 	if before.kind != token.STRING {
-		return sourceEdit{}, 0, false
+		return sourceEdit{}, syntaxRewrite{}, false
 	}
 	if after.kind != token.STRING {
-		return sourceEdit{}, 0, false
+		return sourceEdit{}, syntaxRewrite{}, false
 	}
 	if before.text[0] == after.text[0] {
-		return sourceEdit{}, 0, false
+		return sourceEdit{}, syntaxRewrite{}, false
 	}
-	left, err := strconv.Unquote(before.text)
+	if !sameStringValue(before.text, after.text) {
+		return sourceEdit{}, syntaxRewrite{}, false
+	}
+	if !matchesSource(c.before, before) || !matchesSource(c.after, after) {
+		return sourceEdit{}, syntaxRewrite{}, false
+	}
+	return sourceEdit{before.offset, before.offset + len(before.text), after.text},
+		syntaxRewrite{c.path, after.line, KindChangeQuote, "change quote"}, true
+}
+
+func sameStringValue(before, after string) bool {
+	left, err := strconv.Unquote(before)
 	if err != nil {
-		return sourceEdit{}, 0, false
+		return false
 	}
-	right, err := strconv.Unquote(after.text)
+	right, err := strconv.Unquote(after)
 	if err != nil {
-		return sourceEdit{}, 0, false
+		return false
 	}
-	if left != right {
-		return sourceEdit{}, 0, false
-	}
-	if !bytes.HasPrefix(source[before.offset:], []byte(before.text)) {
-		return sourceEdit{}, 0, false
-	}
-	return sourceEdit{before.offset, before.offset + len(before.text), after.text}, after.line, true
+	return left == right
+}
+
+func matchesSource(source []byte, tok sourceToken) bool {
+	return bytes.HasPrefix(source[tok.offset:], []byte(tok.text))
 }
 
 type syntaxRewrite struct {

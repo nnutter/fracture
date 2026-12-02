@@ -166,6 +166,10 @@ func bindLocals(path string, source []byte) (localBindings, error) {
 	if err != nil {
 		return localBindings{}, err
 	}
+	return typeCheckLocals(file, fset), nil
+}
+
+func typeCheckLocals(file *ast.File, fset *token.FileSet) localBindings {
 	info := types.Info{
 		Defs: make(map[*ast.Ident]types.Object),
 		Uses: make(map[*ast.Ident]types.Object),
@@ -174,5 +178,5 @@ func bindLocals(path string, source []byte) (localBindings, error) {
 	// partial type information and require every edited name to resolve.
 	config := types.Config{Error: func(error) {}}
 	pkg, _ := config.Check(file.Name.Name, fset, []*ast.File{file}, &info)
-	return localBindings{fset: fset, funcs: collectFuncs(file), info: info, pkg: pkg}, nil
+	return localBindings{fset: fset, funcs: collectFuncs(file), info: info, pkg: pkg}
 }
