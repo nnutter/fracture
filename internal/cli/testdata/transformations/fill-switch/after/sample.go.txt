@@ -1,0 +1,19 @@
+package sample
+
+import "fmt"
+
+type mode int
+
+const (
+	off mode = iota
+	on
+)
+
+func Mode(m mode) {
+	switch m {
+	case off:
+	case on:
+	default:
+		panic(fmt.Sprintf("unexpected sample.mode: %#v", m))
+	}
+}

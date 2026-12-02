@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=refactor.rewrite.moveParamRight 'sample.go:#27-#33'",
+  "difficulty": "3 (signature and callers)",
+  "findings": [
+    {
+      "kind": "move-parameter-right",
+      "file": "sample.go",
+      "line": 3,
+      "description": "move parameter right"
+    }
+  ]
+}

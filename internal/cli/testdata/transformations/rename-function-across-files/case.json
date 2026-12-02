@@ -1,0 +1,13 @@
+{
+  "origin": "gopls rename -w sample.go:3:6 scale",
+  "role": "standalone",
+  "difficulty": "3 (match a function declaration and bound references in sibling files)",
+  "findings": [
+    {
+      "kind": "rename-function",
+      "file": "sample.go",
+      "line": 3,
+      "description": "rename function"
+    }
+  ]
+}

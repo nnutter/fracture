@@ -1,0 +1,11 @@
+package sample
+
+type reader interface { read() int }
+
+type stream struct{}
+
+func (stream) read() int { return 3 }
+
+func Next(r reader) int { return r.read() }
+
+var _ reader = stream{}

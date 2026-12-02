@@ -1,0 +1,6 @@
+package sample
+
+func Other() int {
+	forgotten := 2
+	return forgotten
+}

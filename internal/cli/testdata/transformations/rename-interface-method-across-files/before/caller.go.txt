@@ -1,0 +1,3 @@
+package sample
+
+func Next(r reader) int { return r.read() }

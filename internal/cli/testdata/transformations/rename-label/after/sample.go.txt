@@ -1,0 +1,7 @@
+package sample
+
+func Value() int {
+	goto finished
+finished:
+	return 2
+}

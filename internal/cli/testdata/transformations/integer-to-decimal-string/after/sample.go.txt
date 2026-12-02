@@ -1,0 +1,5 @@
+package sample
+
+import "fmt"
+
+func Value(n int) string { return fmt.Sprintf("%d", n) }

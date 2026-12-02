@@ -1,0 +1,6 @@
+{
+  "origin": "gopls refactor.rewrite.implementInterface at sample.go:3:6 (Add methods to sampleError to implement an interface...). Dialog answers {'interface': 'error'}.",
+  "remaining": [
+    "sample.go"
+  ]
+}

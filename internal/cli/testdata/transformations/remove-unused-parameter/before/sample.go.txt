@@ -1,0 +1,5 @@
+package sample
+
+func count(value int, unused bool) int { return value + 1 }
+
+func Count() int { return count(1, true) }

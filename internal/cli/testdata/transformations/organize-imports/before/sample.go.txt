@@ -1,0 +1,8 @@
+package sample
+
+import (
+	"fmt"
+	"cmp"
+)
+
+func Label() string { return fmt.Sprint(2) }

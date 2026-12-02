@@ -1,0 +1,12 @@
+{
+  "origin": "gopls textDocument/rename at sample.go:3:1 to func(prefix string, number int) string.",
+  "difficulty": "3 (signature and callers)",
+  "findings": [
+    {
+      "kind": "reorder-parameters",
+      "file": "sample.go",
+      "line": 3,
+      "description": "reorder parameters"
+    }
+  ]
+}

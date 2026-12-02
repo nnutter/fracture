@@ -1,0 +1,3 @@
+package sample
+
+func Other() int { return Value() + 1 }

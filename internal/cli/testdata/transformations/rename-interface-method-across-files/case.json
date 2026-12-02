@@ -1,0 +1,13 @@
+{
+  "origin": "gopls rename -w sample.go:3:25 next",
+  "role": "standalone",
+  "difficulty": "3 (match interface declarations, implementing methods, and calls in separate files)",
+  "findings": [
+    {
+      "kind": "rename-interface-method",
+      "file": "sample.go",
+      "line": 3,
+      "description": "rename interface method"
+    }
+  ]
+}

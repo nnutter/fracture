@@ -1,0 +1,5 @@
+package sample
+
+type Point struct{ X, Y int }
+
+var Origin = Point{}

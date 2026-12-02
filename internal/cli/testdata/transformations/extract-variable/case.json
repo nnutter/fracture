@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=refactor.extract.variable 'sample.go:#50-#59'",
+  "difficulty": "1 (local syntax)",
+  "findings": [
+    {
+      "kind": "extract-variable",
+      "file": "sample.go",
+      "line": 4,
+      "description": "extract variable"
+    }
+  ]
+}

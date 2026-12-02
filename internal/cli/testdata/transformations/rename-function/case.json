@@ -1,0 +1,12 @@
+{
+  "origin": "gopls rename -w 'sample.go:#21' double",
+  "difficulty": "2 (package references)",
+  "findings": [
+    {
+      "kind": "rename-function",
+      "file": "sample.go",
+      "line": 3,
+      "description": "rename function"
+    }
+  ]
+}

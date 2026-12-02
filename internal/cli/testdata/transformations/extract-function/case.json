@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=refactor.extract.function 'sample.go:#43-#73'",
+  "difficulty": "2 (data flow)",
+  "findings": [
+    {
+      "kind": "extract-function",
+      "file": "sample.go",
+      "line": 8,
+      "description": "extract function"
+    }
+  ]
+}

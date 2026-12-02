@@ -1,0 +1,5 @@
+package caller
+
+import "example.com/fracture-fixture/dest"
+
+func Value() int { return dest.Double(2) }

@@ -1,0 +1,3 @@
+package sample
+
+func Value(n int) string { return string(n) }

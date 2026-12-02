@@ -1,0 +1,6 @@
+package sample
+
+func Double(value int) int {
+	doubled := value * 3
+	return doubled
+}

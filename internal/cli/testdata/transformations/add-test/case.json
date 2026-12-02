@@ -1,0 +1,6 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=source.addTest 'sample.go:#21-#27'",
+  "remaining": [
+    "sample_test.go"
+  ]
+}

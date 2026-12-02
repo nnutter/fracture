@@ -1,0 +1,4 @@
+package sample
+
+func Value() int { var missing int
+return missing }

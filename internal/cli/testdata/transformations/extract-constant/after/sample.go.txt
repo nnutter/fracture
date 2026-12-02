@@ -1,0 +1,6 @@
+package sample
+
+func Sum() int {
+	const newConst = 3 + 5
+	return newConst
+}

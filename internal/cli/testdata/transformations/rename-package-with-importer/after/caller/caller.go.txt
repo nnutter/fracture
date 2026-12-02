@@ -1,0 +1,5 @@
+package caller
+
+import "example.com/fracture-fixture/renamed"
+
+func Value() int { return renamed.Value() }

@@ -1,0 +1,16 @@
+{
+  "origin": "gopls rename -w sample.go:4:2 doubled, then manually change the multiplier.",
+  "standalone": true,
+  "findings": [
+    {
+      "kind": "rename-variable",
+      "file": "sample.go",
+      "line": 4,
+      "description": "rename variable old to doubled in Double"
+    }
+  ],
+  "remaining": [
+    "sample.go"
+  ],
+  "difficulty": "2 (rename shares its declaration with a behavior change)"
+}

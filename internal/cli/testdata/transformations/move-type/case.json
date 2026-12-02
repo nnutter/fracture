@@ -1,0 +1,12 @@
+{
+  "origin": "gopls refactor.move.moveType at sample.go:3:6 (Move type Point). Settings {'moveType': True}.",
+  "difficulty": "3 (move a declaration between packages)",
+  "findings": [
+    {
+      "kind": "move-type",
+      "file": "otherpkg/destfile.go",
+      "line": 2,
+      "description": "move type"
+    }
+  ]
+}

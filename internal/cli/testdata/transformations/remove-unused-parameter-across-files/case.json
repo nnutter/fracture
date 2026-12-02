@@ -1,0 +1,13 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=refactor.rewrite.removeUnusedParam sample.go:3:23",
+  "role": "standalone",
+  "difficulty": "3 (verify argument removal in a sibling file against the signature change)",
+  "findings": [
+    {
+      "kind": "unusedparams",
+      "file": "sample.go",
+      "line": 3,
+      "description": "analyzer unusedparams"
+    }
+  ]
+}

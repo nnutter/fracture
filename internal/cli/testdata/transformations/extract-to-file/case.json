@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=refactor.extract.toNewFile 'sample.go:#21-#26'",
+  "difficulty": "3 (declaration crosses files)",
+  "findings": [
+    {
+      "kind": "extract-to-file",
+      "file": "value.go",
+      "line": 3,
+      "description": "extract to file"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+package sample
+
+type counter struct{ offset int }
+
+func (c counter) Sum(value int) int {
+	total := c.offset + value
+	total *= 2
+	return total
+}

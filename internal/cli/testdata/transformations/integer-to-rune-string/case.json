@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix '-title=(?i)rune|character' 'sample.go:#50-#59'",
+  "difficulty": "1 (local syntax)",
+  "findings": [
+    {
+      "kind": "integer-to-rune-string",
+      "file": "sample.go",
+      "line": 5,
+      "description": "integer to rune string"
+    }
+  ]
+}

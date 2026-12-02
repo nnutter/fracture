@@ -1,0 +1,13 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix '-title=Delete function' sample.go:3:6, then gofmt -w sample.go.",
+  "role": "standalone",
+  "difficulty": "3 (resolve same-package sibling uses by binding to distinguish a shadowing local from a function reference)",
+  "findings": [
+    {
+      "kind": "unusedfunc",
+      "file": "sample.go",
+      "line": 3,
+      "description": "analyzer unusedfunc"
+    }
+  ]
+}

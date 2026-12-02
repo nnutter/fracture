@@ -1,0 +1,8 @@
+package sample
+
+type sampleError struct{}
+
+// Error implements [error].
+func (s *sampleError) Error() string {
+	panic("unimplemented")
+}

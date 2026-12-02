@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=refactor.inline.call 'sample.go:#100-#112'",
+  "difficulty": "2 (expression substitution)",
+  "findings": [
+    {
+      "kind": "inline-call",
+      "file": "sample.go",
+      "line": 5,
+      "description": "inline call"
+    }
+  ]
+}

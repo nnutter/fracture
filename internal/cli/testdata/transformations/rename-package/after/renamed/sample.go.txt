@@ -1,0 +1,3 @@
+package renamed
+
+func Value() int { return 2 }

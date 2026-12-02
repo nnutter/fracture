@@ -1,0 +1,5 @@
+package caller
+
+import "example.com/fracture-fixture/src"
+
+func Value() int { return src.Double(2) }

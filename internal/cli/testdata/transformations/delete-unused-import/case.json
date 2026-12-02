@@ -1,0 +1,6 @@
+{
+  "origin": "gopls imports -w sample.go",
+  "remaining": [
+    "sample.go"
+  ]
+}

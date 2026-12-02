@@ -1,0 +1,9 @@
+package sample
+
+type token struct{}
+
+func (t token) missing() int {
+	panic("unimplemented")
+}
+
+func Value(t token) int { return t.missing() }

@@ -1,0 +1,8 @@
+package sample
+
+func Sum(
+	left int,
+	right int,
+) int {
+	return left + right
+}

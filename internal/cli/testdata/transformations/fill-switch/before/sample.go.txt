@@ -1,0 +1,14 @@
+package sample
+
+type mode int
+
+const (
+	off mode = iota
+	on
+)
+
+func Mode(m mode) {
+	switch m {
+	case off:
+	}
+}

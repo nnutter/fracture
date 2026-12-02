@@ -1,0 +1,6 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix '-title=(?i)declare missing methods' 'sample.go:#51-#58'",
+  "remaining": [
+    "sample.go"
+  ]
+}

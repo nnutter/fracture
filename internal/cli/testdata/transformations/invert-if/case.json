@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=refactor.rewrite.invertIf 'sample.go:#43-#55'",
+  "difficulty": "1 (local syntax)",
+  "findings": [
+    {
+      "kind": "invert-if",
+      "file": "sample.go",
+      "line": 4,
+      "description": "invert if"
+    }
+  ]
+}

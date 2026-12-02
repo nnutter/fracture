@@ -1,0 +1,13 @@
+{
+  "origin": "gopls refactor.move.moveDeclaration at src/sample.go:3:6 with moveDeclaration=true and interactiveResolve string support. File answer is the URI of dest/dest.go. Run gofmt on the three edited files.",
+  "role": "standalone",
+  "difficulty": "3 (match the declaration move with the import and reference update in a third file)",
+  "findings": [
+    {
+      "kind": "move-declaration",
+      "file": "dest/dest.go",
+      "line": 3,
+      "description": "move declaration"
+    }
+  ]
+}

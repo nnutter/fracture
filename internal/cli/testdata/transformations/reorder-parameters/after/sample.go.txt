@@ -1,0 +1,7 @@
+package sample
+
+func label(prefix string, number int) string {
+	return prefix + string(rune(number))
+}
+
+func Label() string { return label("x", 65) }

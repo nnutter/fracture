@@ -77,11 +77,36 @@ func TestCheckTransformations(t *testing.T) {
 	t.Run(other.name, func(t *testing.T) {
 		checkTransformationFixtures(t, fixtures, module, other)
 	})
-	for _, transformation := range transformations {
-		t.Run("single/"+transformation.name, func(t *testing.T) {
-			checkTransformationFixtures(t, fixtures, module, transformation)
+	for _, experiment := range transformationCases(transformations) {
+		t.Run(experiment.name, func(t *testing.T) {
+			checkTransformationFixtures(t, fixtures, module, experiment.parts...)
+		})
+		t.Run("with-other/"+experiment.name, func(t *testing.T) {
+			checkTransformationFixtures(t, fixtures, module, append(slices.Clone(experiment.parts), other)...)
 		})
 	}
+}
+
+type transformationCase struct {
+	name  string
+	parts []transformationFixture
+}
+
+func transformationCases(fixtures []transformationFixture) []transformationCase {
+	var cases []transformationCase
+	for _, fixture := range fixtures {
+		cases = append(cases, transformationCase{"single/" + fixture.name, []transformationFixture{fixture}})
+	}
+	for _, fixture := range fixtures {
+		cases = append(cases, transformationCase{"repeat/" + fixture.name, []transformationFixture{fixture, fixture}})
+	}
+	for i, first := range fixtures {
+		for _, second := range fixtures[i+1:] {
+			name := "pair/" + first.name + "+" + second.name
+			cases = append(cases, transformationCase{name, []transformationFixture{first, second}})
+		}
+	}
+	return cases
 }
 
 func checkTransformationFixtures(t *testing.T, fixtures fs.FS, module []byte, parts ...transformationFixture) {

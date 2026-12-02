@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=refactor.extract.constant 'sample.go:#41-#46'",
+  "difficulty": "1 (local syntax)",
+  "findings": [
+    {
+      "kind": "extract-constant",
+      "file": "sample.go",
+      "line": 4,
+      "description": "extract constant"
+    }
+  ]
+}

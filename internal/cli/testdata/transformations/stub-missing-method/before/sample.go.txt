@@ -1,0 +1,5 @@
+package sample
+
+type token struct{}
+
+func Value(t token) int { return t.missing() }

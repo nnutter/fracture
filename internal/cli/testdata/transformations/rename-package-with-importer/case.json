@@ -1,0 +1,13 @@
+{
+  "origin": "gopls textDocument/rename at sample/value.go:1:9 to renamed, with LSP rename resource operations.",
+  "role": "standalone",
+  "difficulty": "3 (match the directory move and package clause with the importer path and qualifier updates)",
+  "findings": [
+    {
+      "kind": "rename-package",
+      "file": "renamed/value.go",
+      "line": 1,
+      "description": "rename package"
+    }
+  ]
+}

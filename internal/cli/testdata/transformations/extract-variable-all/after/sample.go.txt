@@ -1,0 +1,8 @@
+package sample
+
+func Sum(value int) (int, int) {
+	newVar := value + 3
+	a := newVar
+	b := newVar
+	return a, b
+}

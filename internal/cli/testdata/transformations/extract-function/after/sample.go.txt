@@ -1,0 +1,12 @@
+package sample
+
+func Sum(value int) int {
+	total := newFunction(value)
+	return total
+}
+
+func newFunction(value int) int {
+	total := value + 3
+	total *= 2
+	return total
+}

@@ -1,0 +1,5 @@
+package sample
+
+type point struct{ old int }
+
+func X() int { return point{old: 2}.old }

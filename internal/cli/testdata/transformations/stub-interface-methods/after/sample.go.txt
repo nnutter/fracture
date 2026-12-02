@@ -1,0 +1,10 @@
+package sample
+
+type token struct{}
+
+// Error implements [error].
+func (t token) Error() string {
+	panic("unimplemented")
+}
+
+var _ error = token{}

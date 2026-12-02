@@ -1,0 +1,12 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=quickfix '-title=(?i)self.assignment' 'sample.go:#41-#42'",
+  "difficulty": "1 (local syntax)",
+  "findings": [
+    {
+      "kind": "delete-self-assignment",
+      "file": "sample.go",
+      "line": 3,
+      "description": "delete self assignment"
+    }
+  ]
+}

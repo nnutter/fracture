@@ -1,0 +1,12 @@
+{
+  "origin": "gopls textDocument/rename at sample.go:3:25 to next.",
+  "difficulty": "3 (interface method family)",
+  "findings": [
+    {
+      "kind": "rename-interface-method",
+      "file": "sample.go",
+      "line": 3,
+      "description": "rename interface method"
+    }
+  ]
+}

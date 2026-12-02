@@ -1,0 +1,7 @@
+package sample
+
+type stream struct{}
+
+func (stream) read() int { return 3 }
+
+var _ reader = stream{}

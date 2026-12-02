@@ -1,0 +1,11 @@
+package sample
+
+func Double(value int) int {
+	doubled := value * 2
+	return doubled
+}
+
+func Triple(value int) int {
+	tripled := value * 4
+	return tripled
+}
