@@ -30,6 +30,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			intermediate: "func f() int { return 1 }",
 			kind:         refactor.KindRemoveUnreachableReturn,
 		},
+		{
+			name:         "extract constant",
+			before:       "func f() int { _ = 1; return 3 + 5 }",
+			after:        "func f() int { _ = 2; const total = 3 + 5; return total }",
+			intermediate: "func f() int { _ = 1; const total = 3 + 5; return total }",
+			kind:         refactor.KindExtractConstant,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

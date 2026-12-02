@@ -6,24 +6,9 @@ import (
 )
 
 func unreachableReturns(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
-	if len(aligned) == 0 || !c.parse() || !c.parseAfter() {
-		return nil
-	}
-	targets := make(map[[2]int]*ast.BlockStmt)
-	for node := range ast.Preorder(c.afterFile) {
-		if block, ok := node.(*ast.BlockStmt); ok {
-			span := alignedSpan(aligned, c.afterOffset(block.Pos()), c.afterOffset(block.End()), true)
-			targets[span] = block
-		}
-	}
 	var rewrites []sourceRewrite
-	for node := range ast.Preorder(c.file) {
-		block, ok := node.(*ast.BlockStmt)
-		if !ok {
-			continue
-		}
-		span := alignedSpan(aligned, c.offset(block.Pos()), c.offset(block.End()), false)
-		if rewrite, ok := unreachableReturn(c, aligned, block, targets[span]); ok {
+	for before, after := range alignedBlocks(c, aligned) {
+		if rewrite, ok := unreachableReturn(c, aligned, before, after); ok {
 			rewrites = append(rewrites, rewrite)
 		}
 	}
@@ -31,9 +16,6 @@ func unreachableReturns(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 }
 
 func unreachableReturn(c *syntaxContext, aligned []alignedToken, before, after *ast.BlockStmt) (sourceRewrite, bool) {
-	if after == nil {
-		return sourceRewrite{}, false
-	}
 	if len(before.List) < 2 {
 		return sourceRewrite{}, false
 	}

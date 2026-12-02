@@ -216,8 +216,15 @@ func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
 			}
 		}
 	}
-	for _, match := range [...]structuralMatcher{comparisonSwaps, unreachableReturns} {
-		for _, rewrite := range match(context, aligned) {
+	return addStructuralRewrites(context, aligned, edits, findings)
+}
+
+func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sourceEdit, findings []Refactoring) ([]sourceEdit, []Refactoring) {
+	if len(aligned) == 0 || !c.parse() || !c.parseAfter() {
+		return edits, findings
+	}
+	for _, match := range [...]structuralMatcher{comparisonSwaps, unreachableReturns, constantExtractions} {
+		for _, rewrite := range match(c, aligned) {
 			edits, findings = addRewrite(edits, findings, rewrite)
 		}
 	}

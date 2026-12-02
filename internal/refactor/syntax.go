@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"go/types"
 	"go/version"
+	"iter"
 )
 
 type syntaxContext struct {
@@ -87,3 +88,33 @@ func (c *syntaxContext) usesGoVersion(minimum string) bool {
 type syntaxMatcher func(*syntaxContext, tokenChange) (sourceEdit, syntaxRewrite, bool)
 
 type structuralMatcher func(*syntaxContext, []alignedToken) []sourceRewrite
+
+// alignedBlocks pairs blocks using the unchanged tokens they enclose.
+func alignedBlocks(c *syntaxContext, aligned []alignedToken) iter.Seq2[*ast.BlockStmt, *ast.BlockStmt] {
+	targets := make(map[[2]int]*ast.BlockStmt)
+	for node := range ast.Preorder(c.afterFile) {
+		if block, ok := node.(*ast.BlockStmt); ok {
+			span := alignedSpan(aligned, c.afterOffset(block.Pos()), c.afterOffset(block.End()), true)
+			targets[span] = block
+		}
+	}
+	return func(yield func(*ast.BlockStmt, *ast.BlockStmt) bool) {
+		for node := range ast.Preorder(c.file) {
+			block, ok := node.(*ast.BlockStmt)
+			if !ok {
+				continue
+			}
+			span := alignedSpan(aligned, c.offset(block.Pos()), c.offset(block.End()), false)
+			if span[0] == span[1] {
+				continue
+			}
+			target := targets[span]
+			if target == nil {
+				continue
+			}
+			if !yield(block, target) {
+				return
+			}
+		}
+	}
+}

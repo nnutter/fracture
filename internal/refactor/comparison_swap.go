@@ -6,9 +6,6 @@ import (
 )
 
 func comparisonSwaps(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
-	if len(aligned) == 0 || !c.parse() || !c.parseAfter() {
-		return nil
-	}
 	targets := alignedComparisons(c, aligned)
 	var swaps []sourceRewrite
 	for node := range ast.Preorder(c.file) {
