@@ -11,6 +11,7 @@ import (
 	"github.com/go-git/go-git/v6/plumbing/storer"
 
 	"github.com/nnutter/fracture/internal/gitchange"
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 // FixResult describes the plan and, when applied, the new commits.
@@ -82,7 +83,7 @@ func apply(ctx context.Context, repo *git.Repository, branch *plumbing.Reference
 		return FixResult{}, errors.New("the split would create an empty commit")
 	}
 
-	refactor, tip, err := writeCommits(repo, original, intermediate)
+	refactor, tip, err := writeCommits(repo, original, intermediate, refactorMessage(result.Plan.Findings))
 	if err != nil {
 		return FixResult{}, err
 	}
@@ -101,13 +102,22 @@ func isIntermediate(tree, base, target plumbing.Hash) bool {
 	return tree != target
 }
 
-func writeCommits(repo *git.Repository, original *object.Commit, intermediate plumbing.Hash) (plumbing.Hash, plumbing.Hash, error) {
+func refactorMessage(findings []refactor.Refactoring) string {
+	for _, finding := range findings {
+		if finding.Kind() != refactor.KindRenameVariable {
+			return "Refactor: Separate Go refactors\n"
+		}
+	}
+	return "Refactor: Rename local variables\n"
+}
+
+func writeCommits(repo *git.Repository, original *object.Commit, intermediate plumbing.Hash, message string) (plumbing.Hash, plumbing.Hash, error) {
 	refactor, err := writeCommit(repo.Storer, new(object.Commit{
 		Author:       original.Author,
 		Committer:    original.Committer,
 		TreeHash:     intermediate,
 		ParentHashes: original.ParentHashes,
-		Message:      "Refactor: Rename local variables\n",
+		Message:      message,
 	}))
 	if err != nil {
 		return plumbing.ZeroHash, plumbing.ZeroHash, fmt.Errorf("write refactor commit: %w", err)

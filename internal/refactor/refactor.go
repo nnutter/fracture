@@ -12,6 +12,7 @@ type Kind string
 // Supported refactoring kinds.
 const (
 	KindRenameVariable  Kind = "rename-variable"
+	KindChangeQuote     Kind = "change-quote"
 	KindExtractVariable Kind = "extract-variable"
 	KindInlineVariable  Kind = "inline-variable"
 	KindExtractFunction Kind = "extract-function"

@@ -34,7 +34,7 @@ func ApplyLocalRenames(change FileChange) ([]byte, []RenameVariable, error) {
 		return nil, nil, err
 	}
 	var applied []RenameVariable
-	var edits []renameEdit
+	var edits []sourceEdit
 	for _, rename := range candidates {
 		offsets := before.renameOffsets(rename.Function, rename.BeforeName, rename.AfterName, 0)
 		target := after.renameOffsets(rename.Function, rename.AfterName, rename.BeforeName, rename.AfterLine)
@@ -43,10 +43,10 @@ func ApplyLocalRenames(change FileChange) ([]byte, []RenameVariable, error) {
 		}
 		applied = append(applied, rename)
 		for _, offset := range offsets {
-			edits = append(edits, renameEdit{offset, rename.BeforeName, rename.AfterName})
+			edits = append(edits, sourceEdit{offset, offset + len(rename.BeforeName), rename.AfterName})
 		}
 	}
-	return applyRenameEdits(change.Before, edits), applied, nil
+	return applySourceEdits(change.Before, edits), applied, nil
 }
 
 func sameOccurrences(before, after []int) bool {
@@ -56,23 +56,25 @@ func sameOccurrences(before, after []int) bool {
 	return len(before) == len(after)
 }
 
-func applyRenameEdits(source []byte, edits []renameEdit) []byte {
-	slices.SortFunc(edits, func(a, b renameEdit) int { return a.offset - b.offset })
+func applySourceEdits(source []byte, edits []sourceEdit) []byte {
+	if len(edits) == 0 {
+		return source
+	}
+	slices.SortFunc(edits, func(a, b sourceEdit) int { return a.start - b.start })
 	var result strings.Builder
 	start := 0
 	for _, edit := range edits {
-		result.Write(source[start:edit.offset])
-		result.WriteString(edit.after)
-		start = edit.offset + len(edit.before)
+		result.Write(source[start:edit.start])
+		result.WriteString(edit.replacement)
+		start = edit.end
 	}
 	result.Write(source[start:])
 	return []byte(result.String())
 }
 
-type renameEdit struct {
-	offset int
-	before string
-	after  string
+type sourceEdit struct {
+	start, end  int
+	replacement string
 }
 
 type localBindings struct {

@@ -41,7 +41,7 @@ func NewCommand() *cobra.Command {
 	opts := new(options)
 	cmd := new(cobra.Command{
 		Use:   "fix",
-		Short: "Split local renames out of HEAD",
+		Short: "Split Go refactors out of HEAD",
 		Args:  cobra.NoArgs,
 		RunE:  opts.RunE,
 	})
@@ -66,8 +66,8 @@ func reportPlan(out io.Writer, result split.FixResult) error {
 	if _, err := fmt.Fprintf(out, "Would split %s into a refactor commit and a commit for the remaining edits.\n", result.Original); err != nil {
 		return err
 	}
-	for _, rename := range result.Plan.Renames {
-		if _, err := fmt.Fprintf(out, "%s:%d: %s\n", rename.Path(), rename.Line(), rename.Describe()); err != nil {
+	for _, edit := range result.Plan.Findings {
+		if _, err := fmt.Fprintf(out, "%s:%d: %s\n", edit.Path(), edit.Line(), edit.Describe()); err != nil {
 			return err
 		}
 	}

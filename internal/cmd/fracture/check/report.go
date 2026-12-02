@@ -40,8 +40,8 @@ func writeReport(w io.Writer, format string, scope gitchange.Scope, commit strin
 	if _, err := fmt.Fprintf(w, "Refactors mixed with other edits in %s.\n", label); err != nil {
 		return err
 	}
-	for _, rename := range plan.Renames {
-		if _, err := fmt.Fprintf(w, "%s:%d: %s\n", rename.Path(), rename.Line(), rename.Describe()); err != nil {
+	for _, edit := range plan.Findings {
+		if _, err := fmt.Fprintf(w, "%s:%d: %s\n", edit.Path(), edit.Line(), edit.Describe()); err != nil {
 			return err
 		}
 	}
@@ -57,10 +57,10 @@ func writeJSON(w io.Writer, scope gitchange.Scope, commit string, plan split.Pla
 	result := report{Scope: scope, Commit: commit, Mixed: plan.Mixed()}
 	if result.Mixed {
 		result.Remaining = plan.Remaining
-		for _, rename := range plan.Renames {
+		for _, edit := range plan.Findings {
 			result.Findings = append(result.Findings, finding{
-				Kind: string(rename.Kind()), File: rename.Path(),
-				Line: rename.Line(), Description: rename.Describe(),
+				Kind: string(edit.Kind()), File: edit.Path(),
+				Line: edit.Line(), Description: edit.Describe(),
 			})
 		}
 	}
