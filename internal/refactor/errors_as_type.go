@@ -51,13 +51,14 @@ func errorsAsInBlock(c *syntaxContext, aligned []alignedToken, block, target *as
 }
 
 func errorsAsGuard(c *syntaxContext, decl ast.Stmt, before, after *ast.IfStmt) (sourceRewrite, bool) {
-	spec := singleVarDeclaration(decl)
+	group := singleVarDeclaration(decl)
 	switch {
-	case spec == nil:
+	case group == nil:
 		return sourceRewrite{}, false
 	case before.Init != nil:
 		return sourceRewrite{}, false
 	}
+	spec := group.Specs[0].(*ast.ValueSpec)
 	id := uninitializedVariable(spec)
 	if id == nil {
 		return sourceRewrite{}, false
@@ -78,7 +79,7 @@ func errorsAsGuard(c *syntaxContext, decl ast.Stmt, before, after *ast.IfStmt) (
 		c.afterOffset(after.Pos()), c.afterOffset(after.Cond.End()), original.Args[:1], target.Args, finding)
 }
 
-func singleVarDeclaration(stmt ast.Stmt) *ast.ValueSpec {
+func singleVarDeclaration(stmt ast.Stmt) *ast.GenDecl {
 	decl, ok := stmt.(*ast.DeclStmt)
 	if !ok {
 		return nil
@@ -92,8 +93,7 @@ func singleVarDeclaration(stmt ast.Stmt) *ast.ValueSpec {
 	case len(group.Specs) != 1:
 		return nil
 	}
-	spec, _ := group.Specs[0].(*ast.ValueSpec)
-	return spec
+	return group
 }
 
 func oldErrorsAsCall(bindings *localBindings, id *ast.Ident, stmt *ast.IfStmt) *ast.CallExpr {

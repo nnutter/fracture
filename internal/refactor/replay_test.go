@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain an assigned value when merging an initializer",
+			before:       "func f() int { var n int; n = 3; return n }",
+			after:        "func f() int { var n int = 4; return n }",
+			intermediate: "func f() int { var n int = 3; return n }",
+			kind:         "analyzer-s1021",
+		},
+		{
 			name:         "retain a duration value when making units explicit",
 			before:       "import \"time\"; func f() { time.Sleep(5) }",
 			after:        "import \"time\"; func f() { time.Sleep(7 * time.Nanosecond) }",
