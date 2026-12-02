@@ -4,5 +4,5 @@
     "vendor/example.com/label/label.go",
     "vendor/modules.txt"
   ],
-  "standalone": true
+  "role": "standalone"
 }

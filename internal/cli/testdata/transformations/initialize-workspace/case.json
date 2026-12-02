@@ -3,5 +3,5 @@
   "remaining": [
     "go.work"
   ],
-  "standalone": true
+  "role": "standalone"
 }

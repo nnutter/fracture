@@ -3,5 +3,5 @@
   "remaining": [
     "a/go.mod"
   ],
-  "standalone": true
+  "role": "standalone"
 }

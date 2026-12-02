@@ -1,6 +1,6 @@
 {
   "origin": "gopls textDocument/rename at sample.go:4:2 to doubled. gopls textDocument/rename at sample.go:9:2 to tripled.",
-  "standalone": true,
+  "role": "standalone",
   "findings": [
     {
       "kind": "rename-variable",

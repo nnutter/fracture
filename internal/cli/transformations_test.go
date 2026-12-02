@@ -13,16 +13,19 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nnutter/fracture/internal/gitchange"
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 //go:embed testdata/transformations
 var transformationFixtures embed.FS
 
 type transformationFinding struct {
-	Kind        string `json:"kind"`
-	File        string `json:"file"`
-	Line        int    `json:"line"`
-	Description string `json:"description"`
+	Kind        refactor.Kind `json:"kind"`
+	File        string        `json:"file"`
+	Line        int           `json:"line"`
+	Description string        `json:"description"`
 }
 
 type transformationFixture struct {
@@ -30,12 +33,12 @@ type transformationFixture struct {
 	Origin     string                  `json:"origin"`
 	Findings   []transformationFinding `json:"findings"`
 	Remaining  []string                `json:"remaining"`
-	Difficulty string                  `json:"difficulty"`
-	Standalone bool                    `json:"standalone"`
+	Difficulty fixtureDifficulty       `json:"difficulty"`
+	Role       fixtureRole             `json:"role"`
 }
 
 type transformationReport struct {
-	Scope     string                  `json:"scope"`
+	Scope     gitchange.Scope         `json:"scope"`
 	Mixed     bool                    `json:"mixed"`
 	Findings  []transformationFinding `json:"findings"`
 	Remaining []string                `json:"remaining"`
@@ -59,14 +62,15 @@ func TestCheckTransformations(t *testing.T) {
 		data, err := fs.ReadFile(fixtures, path.Join(entry.Name(), "case.json"))
 		require.NoError(t, err)
 		fixture := transformationFixture{name: entry.Name()}
-		require.NoError(t, json.Unmarshal(data, &fixture))
+		require.NoError(t, json.Unmarshal(data, &fixture, json.RejectUnknownMembers(true)), fixture.name)
 		require.NotEmpty(t, fixture.Origin, fixture.name)
-		switch {
-		case fixture.name == "behavior-change":
+		switch fixture.Role.placement.(type) {
+		case otherChangeFixture:
+			require.Empty(t, other.name, "duplicate other-change fixture %q", fixture.name)
 			other = fixture
-		case fixture.Standalone:
+		case standaloneFixture:
 			standalone = append(standalone, fixture)
-		default:
+		case matrixFixture, nil:
 			transformations = append(transformations, fixture)
 		}
 	}
@@ -119,8 +123,9 @@ func checkTransformationFixtures(t *testing.T, fixtures fs.FS, module []byte, pa
 	t.Helper()
 	var unsupported []string
 	for _, part := range parts {
-		if part.Difficulty != "" && !slices.Contains(unsupported, part.Difficulty) {
-			unsupported = append(unsupported, part.Difficulty)
+		reason := part.Difficulty.String()
+		if reason != "" && !slices.Contains(unsupported, reason) {
+			unsupported = append(unsupported, reason)
 		}
 	}
 	if len(unsupported) != 0 {
@@ -135,7 +140,7 @@ func checkTransformationFixtures(t *testing.T, fixtures fs.FS, module []byte, pa
 		wantCode = 1
 	}
 
-	stdout, stderr, code := run(t, "check", "--repo", dir, "--scope", "worktree", "--format", "json")
+	stdout, stderr, code := run(t, "check", "--repo", dir, "--scope", string(want.Scope), "--format", "json")
 	assert.Equal(t, wantCode, code)
 	assert.Empty(t, stderr)
 	var got transformationReport
@@ -150,11 +155,11 @@ func composeTransformations(t *testing.T, fixtures fs.FS, parts []transformation
 	t.Helper()
 	before = make(map[string]string)
 	after = make(map[string]string)
-	want = transformationReport{Scope: "worktree"}
+	want = transformationReport{Scope: gitchange.ScopeWorktree}
 	for i, part := range parts {
 		var prefix string
 		if len(parts) > 1 {
-			if !part.Standalone {
+			if !part.Role.preservesPaths() {
 				prefix = "fixture_" + string(rune('a'+i))
 			}
 		}

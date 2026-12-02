@@ -3,5 +3,5 @@
   "remaining": [
     "sample.go"
   ],
-  "standalone": true
+  "role": "standalone"
 }

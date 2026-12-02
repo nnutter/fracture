@@ -3,5 +3,5 @@
   "remaining": [
     "label_gen.go"
   ],
-  "standalone": true
+  "role": "standalone"
 }

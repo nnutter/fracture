@@ -36,7 +36,9 @@ The exercise uses the actual JSON contract of `fracture check`, which emits find
 
 The suite runs each matrix entry once, twice in distinct packages, and alongside every other entry.
 It repeats those combinations with an independent behavior change.
-`standalone: true` preserves the snapshot's repository paths for workspace edits or changes captured together in one tree.
+`"role": "standalone"` preserves the snapshot's repository paths for workspace edits or changes captured together in one tree.
+Omit `role` or set it to `"matrix"` to include the fixture in the automatic combinations.
+The fixture with `"role": "other-change"` supplies the independent behavior edit.
 Standalone examples also run with the independent behavior change.
 One standalone case changes the initializer on the same line as a rename, so the suite also covers edits that a Git hunk cannot separate by line.
 
@@ -49,7 +51,8 @@ One standalone case changes the initializer on the same line as a rename, so the
 | 3 | Match signatures, declarations, or paths across files or packages. |
 | 4 | Account for behavior that depends on type, runtime, workspace, or module information. |
 
-Each unsupported fixture records the class plus the specific work it requires, and the subtest prints that information with `t.Skip`.
+Each unsupported fixture records the class and the specific work it requires in a string such as `"2 (track bindings across a scope)"`.
+The subtest prints that information with `t.Skip`.
 The tests read only the embedded fixture data and use the existing in-process CLI and Git helpers.
 Workspace and module commands run during fixture capture, so replay needs neither gopls nor a network connection.
 For future `fracture fix` cases, the before and after snapshots can be reused with explicit expected intermediate and final trees when the test needs to distinguish generated or handwritten test edits.

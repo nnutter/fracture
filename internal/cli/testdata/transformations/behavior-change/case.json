@@ -1,4 +1,5 @@
 {
+  "role": "other-change",
   "origin": "Manual edit to the limit returned by Limit.",
   "remaining": ["sample.go"]
 }

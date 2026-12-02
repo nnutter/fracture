@@ -1,6 +1,6 @@
 {
   "origin": "gopls textDocument/rename at sample.go:8:2 to label. gopls refactor.rewrite.addTags at sample.go:4:2 (Add struct tags). Then manually change the returned label.",
-  "standalone": true,
+  "role": "standalone",
   "findings": [
     {
       "kind": "rename-variable",
