@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=AsType 'sample.go:#0-#158'",
-  "difficulty": "2 (typed rewrite from errorsastype)",
   "findings": [
     {
       "kind": "errorsastype",

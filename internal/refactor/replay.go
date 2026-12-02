@@ -224,7 +224,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 	if len(aligned) == 0 || !c.parse() || !c.parseAfter() {
 		return edits, findings
 	}
-	for _, match := range [...]structuralMatcher{comparisonSwaps, unreachableReturns, returnExtractions, invertedIfs, labelRenames, compositeKeys, embeddedLiteralAssignments, inferredTypeArguments, typedAtomics, benchmarkLoops, expressionRewrites} {
+	for _, match := range [...]structuralMatcher{comparisonSwaps, unreachableReturns, returnExtractions, invertedIfs, labelRenames, compositeKeys, embeddedLiteralAssignments, inferredTypeArguments, typedAtomics, benchmarkLoops, errorsAsType, expressionRewrites} {
 		for _, rewrite := range match(c, aligned) {
 			edits, findings = addRewrite(edits, findings, rewrite)
 		}

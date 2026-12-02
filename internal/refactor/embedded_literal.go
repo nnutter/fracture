@@ -91,7 +91,8 @@ func embeddedLiteralAssignment(c *syntaxContext, before *literalDeclaration, nex
 	}
 	line := posLine(c.afterPositions, after.lit.Pos())
 	finding := syntaxRewrite{c.path, line, "embedlit", "analyzer embedlit"}
-	return replaceAroundOperandSpan(c, c.offset(before.lit.Pos()), c.offset(next.End()), after.lit, []ast.Expr{original}, []ast.Expr{keyed.Value}, finding)
+	return replaceAroundOperandSpan(c, c.offset(before.lit.Pos()), c.offset(next.End()),
+		c.afterOffset(after.lit.Pos()), c.afterOffset(after.lit.End()), []ast.Expr{original}, []ast.Expr{keyed.Value}, finding)
 }
 
 func promotedFieldAssignment(bindings *localBindings, id *ast.Ident, stmt ast.Stmt) (string, ast.Expr) {

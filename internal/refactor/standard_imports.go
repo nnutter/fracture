@@ -19,7 +19,7 @@ type standardImports struct {
 
 func (i *standardImports) Import(path string) (*types.Package, error) {
 	switch path {
-	case "fmt", "slices", "strings", "sync/atomic", "testing", "time":
+	case "errors", "fmt", "io/fs", "slices", "strings", "sync/atomic", "testing", "time":
 		i.mu.Lock()
 		defer i.mu.Unlock()
 		return i.importer.Import(path)

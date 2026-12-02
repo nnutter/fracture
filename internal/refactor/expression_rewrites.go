@@ -34,13 +34,13 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 // replaceAroundOperands keeps the original operands and separators while
 // replacing the surrounding syntax.
 func replaceAroundOperands(c *syntaxContext, before, after ast.Expr, args, targetArgs []ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
-	return replaceAroundOperandSpan(c, c.offset(before.Pos()), c.offset(before.End()), after, args, targetArgs, finding)
+	return replaceAroundOperandSpan(c, c.offset(before.Pos()), c.offset(before.End()), c.afterOffset(after.Pos()), c.afterOffset(after.End()), args, targetArgs, finding)
 }
 
-func replaceAroundOperandSpan(c *syntaxContext, start, end int, after ast.Node, args, targetArgs []ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
+func replaceAroundOperandSpan(c *syntaxContext, start, end, targetStart, targetEnd int, args, targetArgs []ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
 	argStart, argEnd := c.offset(args[0].Pos()), c.offset(args[len(args)-1].End())
-	prefix := c.after[c.afterOffset(after.Pos()):c.afterOffset(targetArgs[0].Pos())]
-	suffix := c.after[c.afterOffset(targetArgs[len(targetArgs)-1].End()):c.afterOffset(after.End())]
+	prefix := c.after[targetStart:c.afterOffset(targetArgs[0].Pos())]
+	suffix := c.after[c.afterOffset(targetArgs[len(targetArgs)-1].End()):targetEnd]
 	if hasComment(c.before[start:argStart]) || hasComment(c.before[argEnd:end]) {
 		return sourceRewrite{}, false
 	}
