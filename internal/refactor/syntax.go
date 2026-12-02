@@ -112,28 +112,32 @@ type structuralMatcher func(*syntaxContext, []alignedToken) []sourceRewrite
 
 // alignedBlocks pairs blocks using the unchanged tokens they enclose.
 func alignedBlocks(c *syntaxContext, aligned []alignedToken) iter.Seq2[*ast.BlockStmt, *ast.BlockStmt] {
-	targets := make(map[[2]int]*ast.BlockStmt)
+	return alignedNodes[*ast.BlockStmt](c, aligned)
+}
+
+func alignedNodes[N ast.Node](c *syntaxContext, aligned []alignedToken) iter.Seq2[N, N] {
+	targets := make(map[[2]int]N)
 	for node := range ast.Preorder(c.afterFile) {
-		if block, ok := node.(*ast.BlockStmt); ok {
-			span := alignedSpan(aligned, c.afterOffset(block.Pos()), c.afterOffset(block.End()), true)
-			targets[span] = block
+		if matched, ok := node.(N); ok {
+			span := alignedSpan(aligned, c.afterOffset(matched.Pos()), c.afterOffset(matched.End()), true)
+			targets[span] = matched
 		}
 	}
-	return func(yield func(*ast.BlockStmt, *ast.BlockStmt) bool) {
+	return func(yield func(N, N) bool) {
 		for node := range ast.Preorder(c.file) {
-			block, ok := node.(*ast.BlockStmt)
+			matched, ok := node.(N)
 			if !ok {
 				continue
 			}
-			span := alignedSpan(aligned, c.offset(block.Pos()), c.offset(block.End()), false)
+			span := alignedSpan(aligned, c.offset(matched.Pos()), c.offset(matched.End()), false)
 			if span[0] == span[1] {
 				continue
 			}
-			target := targets[span]
-			if target == nil {
+			target, found := targets[span]
+			if !found {
 				continue
 			}
-			if !yield(block, target) {
+			if !yield(matched, target) {
 				return
 			}
 		}

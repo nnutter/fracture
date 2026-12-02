@@ -1,6 +1,5 @@
 {
   "origin": "gopls textDocument/inlayHint for sample.go. Parameters {'settings': {'hints': {'compositeLiteralFields': True}}, 'params': {'range': {'start': {'line': 4, 'character': 0}, 'end': {'line': 4, 'character': 24}}}}.",
-  "difficulty": "2 (struct field information)",
   "findings": [
     {
       "kind": "inlay-composite-keys",

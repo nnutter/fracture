@@ -1,0 +1,13 @@
+{
+  "origin": "Apply the inlay-composite-keys edit and change the second field value on the same line.",
+  "role": "standalone",
+  "findings": [
+    {
+      "kind": "inlay-composite-keys",
+      "file": "sample.go",
+      "line": 5,
+      "description": "Add keys to the point literal"
+    }
+  ],
+  "remaining": ["sample.go"]
+}
