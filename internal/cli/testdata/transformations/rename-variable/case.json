@@ -1,0 +1,6 @@
+{
+  "origin": "gopls rename -w sample.go:4:2 doubled",
+  "findings": [
+    {"kind": "rename-variable", "file": "sample.go", "line": 4, "description": "rename variable old to doubled in Double"}
+  ]
+}

@@ -1,0 +1,187 @@
+package cli
+
+import (
+	"embed"
+	"encoding/json/v2"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+//go:embed testdata/transformations
+var transformationFixtures embed.FS
+
+type transformationFinding struct {
+	Kind        string `json:"kind"`
+	File        string `json:"file"`
+	Line        int    `json:"line"`
+	Description string `json:"description"`
+}
+
+type transformationFixture struct {
+	name       string
+	Origin     string                  `json:"origin"`
+	Findings   []transformationFinding `json:"findings"`
+	Remaining  []string                `json:"remaining"`
+	Difficulty string                  `json:"difficulty"`
+	Standalone bool                    `json:"standalone"`
+}
+
+type transformationReport struct {
+	Scope     string                  `json:"scope"`
+	Mixed     bool                    `json:"mixed"`
+	Findings  []transformationFinding `json:"findings"`
+	Remaining []string                `json:"remaining"`
+}
+
+func TestCheckTransformations(t *testing.T) {
+	t.Parallel()
+	fixtures, err := fs.Sub(transformationFixtures, "testdata/transformations")
+	require.NoError(t, err)
+	module, err := fs.ReadFile(fixtures, "go.mod.txt")
+	require.NoError(t, err)
+	entries, err := fs.ReadDir(fixtures, ".")
+	require.NoError(t, err)
+
+	var transformations []transformationFixture
+	var other transformationFixture
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		data, err := fs.ReadFile(fixtures, path.Join(entry.Name(), "case.json"))
+		require.NoError(t, err)
+		fixture := transformationFixture{name: entry.Name()}
+		require.NoError(t, json.Unmarshal(data, &fixture))
+		require.NotEmpty(t, fixture.Origin, fixture.name)
+		switch {
+		case fixture.name == "behavior-change":
+			other = fixture
+		case fixture.Standalone:
+			t.Run(fixture.name, func(t *testing.T) {
+				checkTransformationFixtures(t, fixtures, module, fixture)
+			})
+		default:
+			transformations = append(transformations, fixture)
+		}
+	}
+
+	require.NotEmpty(t, other.name)
+	t.Run(other.name, func(t *testing.T) {
+		checkTransformationFixtures(t, fixtures, module, other)
+	})
+	for _, transformation := range transformations {
+		t.Run("single/"+transformation.name, func(t *testing.T) {
+			checkTransformationFixtures(t, fixtures, module, transformation)
+		})
+	}
+}
+
+func checkTransformationFixtures(t *testing.T, fixtures fs.FS, module []byte, parts ...transformationFixture) {
+	t.Helper()
+	t.Parallel()
+	var unsupported []string
+	for _, part := range parts {
+		if part.Difficulty != "" && !slices.Contains(unsupported, part.Difficulty) {
+			unsupported = append(unsupported, part.Difficulty)
+		}
+	}
+	if len(unsupported) != 0 {
+		t.Skipf("unimplemented (%s)", strings.Join(unsupported, ", "))
+	}
+
+	before, after, want := composeTransformations(t, fixtures, parts)
+	dir := installTransformationTrees(t, module, before, after)
+	var wantCode int
+	if want.Mixed {
+		wantCode = 1
+	}
+
+	stdout, stderr, code := run(t, "check", "--repo", dir, "--scope", "worktree", "--format", "json")
+	assert.Equal(t, wantCode, code)
+	assert.Empty(t, stderr)
+	var got transformationReport
+	require.NoError(t, json.Unmarshal([]byte(stdout), &got))
+	assert.Equal(t, want.Scope, got.Scope)
+	assert.Equal(t, want.Mixed, got.Mixed)
+	assert.ElementsMatch(t, want.Findings, got.Findings)
+	assert.ElementsMatch(t, want.Remaining, got.Remaining)
+}
+
+func composeTransformations(t *testing.T, fixtures fs.FS, parts []transformationFixture) (before, after map[string]string, want transformationReport) {
+	t.Helper()
+	before = make(map[string]string)
+	after = make(map[string]string)
+	want = transformationReport{Scope: "worktree"}
+	for i, part := range parts {
+		var prefix string
+		if len(parts) > 1 {
+			prefix = string(rune('a' + i))
+		}
+		readTransformationTree(t, fixtures, part.name, "before", prefix, before)
+		readTransformationTree(t, fixtures, part.name, "after", prefix, after)
+		for _, finding := range part.Findings {
+			finding.File = path.Join(prefix, finding.File)
+			want.Findings = append(want.Findings, finding)
+		}
+		for _, file := range part.Remaining {
+			want.Remaining = append(want.Remaining, path.Join(prefix, file))
+		}
+	}
+	if len(want.Findings) != 0 {
+		want.Mixed = len(want.Remaining) != 0
+	}
+	if !want.Mixed {
+		want.Findings = nil
+		want.Remaining = nil
+	}
+	return before, after, want
+}
+
+func installTransformationTrees(t *testing.T, module []byte, before, after map[string]string) string {
+	t.Helper()
+	repo, dir := newRepo(t)
+	write(t, repo, "go.mod", string(module))
+	for file, content := range before {
+		write(t, repo, file, content)
+	}
+	commit(t, repo, "before transformation")
+	for file := range before {
+		if _, present := after[file]; !present {
+			require.NoError(t, os.Remove(filepath.Join(dir, filepath.FromSlash(file))))
+		}
+	}
+	for file, content := range after {
+		if original, present := before[file]; !present {
+			write(t, repo, file, content)
+		} else if original != content {
+			write(t, repo, file, content)
+		}
+	}
+
+	return dir
+}
+
+func readTransformationTree(t *testing.T, fixtures fs.FS, name, side, prefix string, files map[string]string) {
+	t.Helper()
+	tree, err := fs.Sub(fixtures, path.Join(name, side))
+	require.NoError(t, err)
+	require.NoError(t, fs.WalkDir(tree, ".", func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		content, err := fs.ReadFile(tree, file)
+		if err != nil {
+			return err
+		}
+		files[path.Join(prefix, strings.TrimSuffix(file, ".txt"))] = string(content)
+		return nil
+	}))
+}
