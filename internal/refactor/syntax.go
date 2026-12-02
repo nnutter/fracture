@@ -38,7 +38,7 @@ func (c *syntaxContext) isPredeclared(name string, object types.Object) bool {
 
 func (c *syntaxContext) localBindings() *localBindings {
 	if c.bindings == nil {
-		c.bindings = new(typeCheckLocals(c.file, c.positions))
+		c.bindings = new(typeCheckFile(c.file, c.positions, replayImports))
 	}
 	return c.bindings
 }
@@ -86,7 +86,7 @@ func (c *syntaxContext) sameNode(before, after ast.Node) bool {
 
 func (c *syntaxContext) targetBindings() *localBindings {
 	if c.afterBindings == nil {
-		c.afterBindings = new(typeCheckLocals(c.afterFile, c.afterPositions))
+		c.afterBindings = new(typeCheckFile(c.afterFile, c.afterPositions, replayImports))
 	}
 	return c.afterBindings
 }
@@ -142,4 +142,22 @@ func alignedNodes[N ast.Node](c *syntaxContext, aligned []alignedToken) iter.Seq
 			}
 		}
 	}
+}
+
+// alignedExpressions indexes the outermost expression with each span. A
+// wrapper and its operand can share all their unchanged tokens.
+func alignedExpressions(c *syntaxContext, aligned []alignedToken) map[[2]int]ast.Expr {
+	targets := make(map[[2]int]ast.Expr)
+	for node := range ast.Preorder(c.afterFile) {
+		expr, ok := node.(ast.Expr)
+		if !ok {
+			continue
+		}
+		start, end := c.afterOffset(expr.Pos()), c.afterOffset(expr.End())
+		span := alignedSpan(aligned, start, end, true)
+		if targets[span] == nil {
+			targets[span] = expr
+		}
+	}
+	return targets
 }
