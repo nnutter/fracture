@@ -15,6 +15,7 @@ const (
 	KindChangeQuote          Kind = "change-quote"
 	KindDeleteSelfAssignment Kind = "delete-self-assignment"
 	KindSimplifyRange        Kind = "simplifyrange"
+	KindRemoveBlankReceive   Kind = "analyzer-s1005"
 	KindExtractVariable      Kind = "extract-variable"
 	KindInlineVariable       Kind = "inline-variable"
 	KindExtractFunction      Kind = "extract-function"

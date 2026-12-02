@@ -4,8 +4,6 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
-	"slices"
-	"strings"
 )
 
 // ApplyLocalRenames replays supported local renames on the before source.
@@ -54,27 +52,6 @@ func sameOccurrences(before, after []int) bool {
 		return false
 	}
 	return len(before) == len(after)
-}
-
-func applySourceEdits(source []byte, edits []sourceEdit) []byte {
-	if len(edits) == 0 {
-		return source
-	}
-	slices.SortFunc(edits, func(a, b sourceEdit) int { return a.start - b.start })
-	var result strings.Builder
-	start := 0
-	for _, edit := range edits {
-		result.Write(source[start:edit.start])
-		result.WriteString(edit.replacement)
-		start = edit.end
-	}
-	result.Write(source[start:])
-	return []byte(result.String())
-}
-
-type sourceEdit struct {
-	start, end  int
-	replacement string
 }
 
 type localBindings struct {

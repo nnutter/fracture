@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"go/scanner"
 	"go/token"
+	"slices"
 	"strconv"
+	"strings"
 	"unicode"
 	"unicode/utf8"
 
@@ -26,6 +28,27 @@ func Replay(change FileChange) ([]byte, []Refactoring, error) {
 	findings = append(findings, rewrites...)
 	sortRefactorings(findings)
 	return applySourceEdits(source, edits), findings, nil
+}
+
+func applySourceEdits(source []byte, edits []sourceEdit) []byte {
+	if len(edits) == 0 {
+		return source
+	}
+	slices.SortFunc(edits, func(a, b sourceEdit) int { return a.start - b.start })
+	var result strings.Builder
+	start := 0
+	for _, edit := range edits {
+		result.Write(source[start:edit.start])
+		result.WriteString(edit.replacement)
+		start = edit.end
+	}
+	result.Write(source[start:])
+	return []byte(result.String())
+}
+
+type sourceEdit struct {
+	start, end  int
+	replacement string
 }
 
 type sourceToken struct {
