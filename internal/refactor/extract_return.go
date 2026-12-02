@@ -119,7 +119,7 @@ func variableDeclaration(decl *ast.AssignStmt) extractedBinding {
 
 func canExtractReturn(c *syntaxContext, original *ast.ReturnStmt, binding extractedBinding) bool {
 	expr := original.Results[0]
-	if !c.sameExpression(expr, binding.value) {
+	if !c.sameNode(expr, binding.value) {
 		return false
 	}
 	bindings := c.localBindings()

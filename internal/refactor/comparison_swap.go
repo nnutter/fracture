@@ -57,7 +57,7 @@ func equality(node ast.Node) (*ast.BinaryExpr, bool) {
 }
 
 func comparisonSwap(c *syntaxContext, before, after *ast.BinaryExpr) (sourceRewrite, bool) {
-	if !c.sameExpression(before.X, after.Y) || !c.sameExpression(before.Y, after.X) {
+	if !c.sameNode(before.X, after.Y) || !c.sameNode(before.Y, after.X) {
 		return sourceRewrite{}, false
 	}
 	info := &c.localBindings().info

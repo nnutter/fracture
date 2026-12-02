@@ -78,7 +78,7 @@ func (c *syntaxContext) resolvesToPredeclared(name string, pos token.Pos) bool {
 	return c.isPredeclared(name, object)
 }
 
-func (c *syntaxContext) sameExpression(before, after ast.Expr) bool {
+func (c *syntaxContext) sameNode(before, after ast.Node) bool {
 	return bytes.Equal(c.before[c.offset(before.Pos()):c.offset(before.End())],
 		c.after[c.afterOffset(after.Pos()):c.afterOffset(after.End())])
 }
