@@ -12,8 +12,8 @@ import (
 
 func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) error {
 	type packageContext struct {
-		version  string
-		declares func(string, string) bool
+		version string
+		names   basePackageNames
 	}
 	packages := make(map[string]packageContext)
 	for i := range changes {
@@ -32,7 +32,11 @@ func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) e
 			packages[dir] = pkg
 		}
 		source.ModuleGoVersion = pkg.version
-		source.BaseDeclares = pkg.declares
+		source.BaseDeclares = pkg.names.declares
+		filename := path.Base(source.Path)
+		source.BaseSiblingReference = func(packageName, name string) bool {
+			return pkg.names.siblingReference(filename, packageName, name)
+		}
 	}
 	return nil
 }

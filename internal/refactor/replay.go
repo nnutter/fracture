@@ -200,6 +200,7 @@ func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
 	context := new(syntaxContext{
 		path: path, before: before, after: after,
 		moduleGoVersion: file.ModuleGoVersion, baseDeclares: file.BaseDeclares,
+		baseSiblingReference: file.BaseSiblingReference,
 	})
 	matchers := [...]syntaxMatcher{
 		deMorganEdit, boolComparisonEdit, sliceHighEdit, quoteEdit, anyEdit,
@@ -223,7 +224,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 	if len(aligned) == 0 || !c.parse() || !c.parseAfter() {
 		return edits, findings
 	}
-	for _, match := range [...]structuralMatcher{comparisonSwaps, unreachableReturns, returnExtractions, invertedIfs, labelRenames, compositeKeys, inferredTypeArguments, expressionRewrites} {
+	for _, match := range [...]structuralMatcher{comparisonSwaps, unreachableReturns, returnExtractions, invertedIfs, labelRenames, compositeKeys, inferredTypeArguments, typedAtomics, expressionRewrites} {
 		for _, rewrite := range match(c, aligned) {
 			edits, findings = addRewrite(edits, findings, rewrite)
 		}

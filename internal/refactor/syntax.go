@@ -10,20 +10,31 @@ import (
 )
 
 type syntaxContext struct {
-	path            string
-	before, after   []byte
-	file            *ast.File
-	positions       *token.FileSet
-	afterFile       *ast.File
-	afterPositions  *token.FileSet
-	bindings        *localBindings
-	afterBindings   *localBindings
-	moduleGoVersion string
-	baseDeclares    func(packageName, name string) bool
+	path                 string
+	before, after        []byte
+	file                 *ast.File
+	positions            *token.FileSet
+	afterFile            *ast.File
+	afterPositions       *token.FileSet
+	bindings             *localBindings
+	afterBindings        *localBindings
+	moduleGoVersion      string
+	baseDeclares         func(packageName, name string) bool
+	baseSiblingReference func(packageName, name string) bool
 }
 
 func (c *syntaxContext) afterOffset(pos token.Pos) int {
 	return c.afterPositions.PositionFor(pos, false).Offset
+}
+
+func (c *syntaxContext) atomicStorageMayEscape(variable *types.Var) bool {
+	if variable.Parent() != variable.Pkg().Scope() {
+		return false
+	}
+	if ast.IsExported(variable.Name()) {
+		return true
+	}
+	return c.baseSiblingReference != nil && c.baseSiblingReference(c.file.Name.Name, variable.Name())
 }
 
 func (c *syntaxContext) isPredeclared(name string, object types.Object) bool {
@@ -160,4 +171,14 @@ func alignedExpressions(c *syntaxContext, aligned []alignedToken) map[[2]int]ast
 		}
 	}
 	return targets
+}
+
+// replaceSyntax is for a verified replacement with no retained operands.
+func replaceSyntax(c *syntaxContext, before, after ast.Node) (sourceEdit, bool) {
+	start, end := c.offset(before.Pos()), c.offset(before.End())
+	target := c.after[c.afterOffset(after.Pos()):c.afterOffset(after.End())]
+	if hasComment(c.before[start:end]) || hasComment(target) {
+		return sourceEdit{}, false
+	}
+	return sourceEdit{start, end, string(target)}, true
 }

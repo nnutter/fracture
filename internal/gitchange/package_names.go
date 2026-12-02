@@ -12,8 +12,13 @@ import (
 
 // basePackageLookup loads package declarations on demand, once per directory.
 // Include build-tagged files so a name shadowed in any build stays unsafe.
-func basePackageLookup(repo *git.Repository, base *object.Tree, dir string) func(string, string) bool {
-	load := sync.OnceValues(func() (map[string]map[string]bool, error) {
+type basePackageNames struct {
+	declares         func(string, string) bool
+	siblingReference func(string, string, string) bool
+}
+
+func basePackageLookup(repo *git.Repository, base *object.Tree, dir string) basePackageNames {
+	load := sync.OnceValues(func() (map[string]*ast.File, error) {
 		tree := base
 		if dir != "." {
 			var err error
@@ -22,19 +27,61 @@ func basePackageLookup(repo *git.Repository, base *object.Tree, dir string) func
 				return nil, err
 			}
 		}
-		return packageNames(repo, tree)
+		return baseGoFiles(repo, tree)
 	})
-	return func(packageName, name string) bool {
-		names, err := load()
+	names := sync.OnceValue(func() map[string]map[string]bool {
+		files, err := load()
 		if err != nil {
-			return true
+			return nil
 		}
-		return names[packageName][name]
+		result := make(map[string]map[string]bool)
+		for _, file := range files {
+			pkg := file.Name.Name
+			if result[pkg] == nil {
+				result[pkg] = make(map[string]bool)
+			}
+			addPackageNames(result[pkg], file)
+		}
+		return result
+	})
+	return basePackageNames{
+		declares: func(pkg, name string) bool {
+			result := names()
+			if result == nil {
+				return true
+			}
+			return result[pkg][name]
+		},
+		siblingReference: func(filename, pkg, name string) bool {
+			files, err := load()
+			return err != nil || mentionsInSibling(files, filename, pkg, name)
+		},
 	}
 }
 
-func packageNames(repo *git.Repository, tree *object.Tree) (map[string]map[string]bool, error) {
-	names := make(map[string]map[string]bool)
+func mentionsInSibling(files map[string]*ast.File, filename, pkg, name string) bool {
+	for fileName, file := range files {
+		switch {
+		case fileName == filename:
+			continue
+		case file.Name.Name != pkg:
+			continue
+		}
+		for node := range ast.Preorder(file) {
+			id, ok := node.(*ast.Ident)
+			if !ok {
+				continue
+			}
+			if id.Name == name {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func baseGoFiles(repo *git.Repository, tree *object.Tree) (map[string]*ast.File, error) {
+	files := make(map[string]*ast.File)
 	fset := token.NewFileSet()
 	for _, entry := range tree.Entries {
 		if !isGoFile(entry.Name) {
@@ -51,13 +98,9 @@ func packageNames(repo *git.Repository, tree *object.Tree) (map[string]map[strin
 		if err != nil {
 			return nil, err
 		}
-		pkg := file.Name.Name
-		if names[pkg] == nil {
-			names[pkg] = make(map[string]bool)
-		}
-		addPackageNames(names[pkg], file)
+		files[entry.Name] = file
 	}
-	return names, nil
+	return files, nil
 }
 
 func addPackageNames(names map[string]bool, file *ast.File) {

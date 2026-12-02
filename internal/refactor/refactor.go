@@ -59,6 +59,8 @@ type FileChange struct {
 	// BaseDeclares checks for package declarations in the base snapshot.
 	// A nil function means Before is the only available source.
 	BaseDeclares func(packageName, name string) bool
+	// BaseSiblingReference checks for mentions of a name in other base Go files.
+	BaseSiblingReference func(packageName, name string) bool
 }
 
 // RenameVariable records a local variable renamed within one function.
