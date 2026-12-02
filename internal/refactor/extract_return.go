@@ -3,19 +3,20 @@ package refactor
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
 )
 
-func constantExtractions(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
+func returnExtractions(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
 	var rewrites []sourceRewrite
 	for before, after := range alignedBlocks(c, aligned) {
-		if rewrite, ok := extractReturnConstant(c, before, after); ok {
+		if rewrite, ok := extractReturn(c, before, after); ok {
 			rewrites = append(rewrites, rewrite)
 		}
 	}
 	return rewrites
 }
 
-func extractReturnConstant(c *syntaxContext, before, after *ast.BlockStmt) (sourceRewrite, bool) {
+func extractReturn(c *syntaxContext, before, after *ast.BlockStmt) (sourceRewrite, bool) {
 	original, target := finalReturn(before), finalReturn(after)
 	if original == nil {
 		return sourceRewrite{}, false
@@ -27,25 +28,24 @@ func extractReturnConstant(c *syntaxContext, before, after *ast.BlockStmt) (sour
 		return sourceRewrite{}, false
 	}
 	decl := after.List[len(after.List)-2]
-	name, value := constantDeclaration(decl)
-	if name == nil {
+	binding := extractedDeclaration(decl)
+	if binding.name == nil {
 		return sourceRewrite{}, false
 	}
-	if value == nil {
+	if binding.value == nil {
 		return sourceRewrite{}, false
 	}
 	ref, ok := target.Results[0].(*ast.Ident)
 	if !ok {
 		return sourceRewrite{}, false
 	}
-	if ref.Name != name.Name {
+	if ref.Name != binding.name.Name {
 		return sourceRewrite{}, false
 	}
-	expr := original.Results[0]
-	if !c.sameExpression(expr, value) || !canExtractConstant(c, original, name.Name) {
+	if !canExtractReturn(c, original, binding) {
 		return sourceRewrite{}, false
 	}
-	return replayReturnExtraction(c, original, target, decl, name.Name)
+	return replayReturnExtraction(c, original, target, decl, binding)
 }
 
 func finalReturn(block *ast.BlockStmt) *ast.ReturnStmt {
@@ -62,40 +62,95 @@ func finalReturn(block *ast.BlockStmt) *ast.ReturnStmt {
 	return ret
 }
 
-func constantDeclaration(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
-	decl, ok := stmt.(*ast.DeclStmt)
-	if !ok {
-		return nil, nil
+type extractedBinding struct {
+	name  *ast.Ident
+	value ast.Expr
+	kind  Kind
+}
+
+func extractedDeclaration(stmt ast.Stmt) extractedBinding {
+	switch decl := stmt.(type) {
+	case *ast.DeclStmt:
+		return constantDeclaration(decl)
+	case *ast.AssignStmt:
+		return variableDeclaration(decl)
+	default:
+		return extractedBinding{}
 	}
+}
+
+func constantDeclaration(decl *ast.DeclStmt) extractedBinding {
 	group, ok := decl.Decl.(*ast.GenDecl)
 	if !ok {
-		return nil, nil
+		return extractedBinding{}
 	}
 	if group.Tok != token.CONST {
-		return nil, nil
+		return extractedBinding{}
 	}
 	if len(group.Specs) != 1 || group.Lparen.IsValid() {
-		return nil, nil
+		return extractedBinding{}
 	}
 	spec, ok := group.Specs[0].(*ast.ValueSpec)
 	if !ok {
-		return nil, nil
+		return extractedBinding{}
 	}
 	if spec.Type != nil {
-		return nil, nil
+		return extractedBinding{}
 	}
 	if !isScalarAssignment(len(spec.Names), len(spec.Values)) {
-		return nil, nil
+		return extractedBinding{}
 	}
-	return spec.Names[0], spec.Values[0]
+	return extractedBinding{spec.Names[0], spec.Values[0], KindExtractConstant}
 }
 
-func canExtractConstant(c *syntaxContext, original *ast.ReturnStmt, name string) bool {
-	bindings := c.localBindings()
-	if bindings.info.Types[original.Results[0]].Value == nil {
+func variableDeclaration(decl *ast.AssignStmt) extractedBinding {
+	if decl.Tok != token.DEFINE {
+		return extractedBinding{}
+	}
+	if !isScalarAssignment(len(decl.Lhs), len(decl.Rhs)) {
+		return extractedBinding{}
+	}
+	name, ok := decl.Lhs[0].(*ast.Ident)
+	if !ok {
+		return extractedBinding{}
+	}
+	return extractedBinding{name, decl.Rhs[0], KindExtractVariable}
+}
+
+func canExtractReturn(c *syntaxContext, original *ast.ReturnStmt, binding extractedBinding) bool {
+	expr := original.Results[0]
+	if !c.sameExpression(expr, binding.value) {
 		return false
 	}
-	return canDeclareInBlock(bindings, original.Pos(), name)
+	bindings := c.localBindings()
+	if !canDeclareInBlock(bindings, original.Pos(), binding.name.Name) {
+		return false
+	}
+	if binding.kind == KindExtractConstant {
+		return bindings.info.Types[expr].Value != nil
+	}
+	return preservesReturnType(bindings, expr)
+}
+
+func preservesReturnType(bindings *localBindings, expr ast.Expr) bool {
+	result := bindings.info.TypeOf(expr)
+	if result == nil {
+		return false
+	}
+	if _, tuple := result.(*types.Tuple); tuple {
+		return false
+	}
+	// Evaluate without the return's assignment context to see the type a
+	// short declaration would infer.
+	init := types.Info{Types: make(map[ast.Expr]types.TypeAndValue)}
+	if err := types.CheckExpr(bindings.fset, bindings.pkg, expr.Pos(), expr, &init); err != nil {
+		return false
+	}
+	inferred := types.Default(init.TypeOf(expr))
+	if inferred == nil || types.Identical(inferred, types.Typ[types.UntypedNil]) {
+		return false
+	}
+	return types.Identical(result, inferred)
 }
 
 func canDeclareInBlock(bindings *localBindings, pos token.Pos, name string) bool {
@@ -112,18 +167,22 @@ func canDeclareInBlock(bindings *localBindings, pos token.Pos, name string) bool
 	return scope.Lookup(name) == nil
 }
 
-func replayReturnExtraction(c *syntaxContext, original, target *ast.ReturnStmt, decl ast.Stmt, name string) (sourceRewrite, bool) {
+func replayReturnExtraction(c *syntaxContext, original, target *ast.ReturnStmt, decl ast.Stmt, binding extractedBinding) (sourceRewrite, bool) {
 	prefix := c.after[c.afterOffset(decl.Pos()):c.afterOffset(target.Pos())]
 	if hasComment(prefix) {
 		return sourceRewrite{}, false
 	}
 	at := c.offset(original.Pos())
 	expr := original.Results[0]
+	description := "extract variable"
+	if binding.kind == KindExtractConstant {
+		description = "extract constant"
+	}
 	return sourceRewrite{
 		edits: []sourceEdit{
 			{at, at, string(prefix)},
-			{c.offset(expr.Pos()), c.offset(expr.End()), name},
+			{c.offset(expr.Pos()), c.offset(expr.End()), binding.name.Name},
 		},
-		finding: syntaxRewrite{c.path, posLine(c.afterPositions, decl.Pos()), KindExtractConstant, "extract constant"},
+		finding: syntaxRewrite{c.path, posLine(c.afterPositions, decl.Pos()), binding.kind, description},
 	}, true
 }

@@ -37,6 +37,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			intermediate: "func f() int { _ = 1; const total = 3 + 5; return total }",
 			kind:         refactor.KindExtractConstant,
 		},
+		{
+			name:         "extract variable",
+			before:       "func f(n int) int { _ = 1; return n + 3 }",
+			after:        "func f(n int) int { _ = 2; total := n + 3; return total }",
+			intermediate: "func f(n int) int { _ = 1; total := n + 3; return total }",
+			kind:         refactor.KindExtractVariable,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -52,4 +59,17 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			assert.Equal(t, pkg+tc.intermediate, string(source))
 		})
 	}
+}
+
+func TestReplayLeavesExtractionThatNeedsNewReturnType(t *testing.T) {
+	t.Parallel()
+
+	before := []byte("package sample; func f() float64 { return 1 }")
+	after := []byte("package sample; func f() int { value := 1; return value }")
+	source, findings, err := refactor.Replay(refactor.FileChange{
+		Path: "sample.go", Before: before, After: after,
+	})
+	require.NoError(t, err)
+	assert.Empty(t, findings)
+	assert.Equal(t, before, source)
 }
