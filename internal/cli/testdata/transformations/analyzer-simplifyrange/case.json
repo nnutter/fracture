@@ -1,12 +1,11 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix '-title=Remove empty value' 'sample.go:#0-#122'",
-  "difficulty": "1 (local syntax rewrite from simplifyrange)",
   "findings": [
     {
       "kind": "simplifyrange",
       "file": "sample.go",
       "line": 5,
-      "description": "analyzer simplifyrange"
+      "description": "remove blank range value"
     }
   ]
 }

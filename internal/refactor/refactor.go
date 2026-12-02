@@ -14,6 +14,7 @@ const (
 	KindRenameVariable       Kind = "rename-variable"
 	KindChangeQuote          Kind = "change-quote"
 	KindDeleteSelfAssignment Kind = "delete-self-assignment"
+	KindSimplifyRange        Kind = "simplifyrange"
 	KindExtractVariable      Kind = "extract-variable"
 	KindInlineVariable       Kind = "inline-variable"
 	KindExtractFunction      Kind = "extract-function"
