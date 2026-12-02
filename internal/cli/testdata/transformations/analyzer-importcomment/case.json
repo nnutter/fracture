@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix '-title=obsolete import path comment' 'sample.go:#0-#87'",
-  "difficulty": "2 (typed rewrite from importcomment)",
   "findings": [
     {
       "kind": "importcomment",
