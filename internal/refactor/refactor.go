@@ -61,6 +61,14 @@ type FileChange struct {
 	BaseDeclares func(packageName, name string) bool
 	// BaseSiblingReference checks for mentions of a name in other base Go files.
 	BaseSiblingReference func(packageName, name string) bool
+	// BaseImport supplies package files for an import in the base module.
+	BaseImport func(importPath string) []PackageFile
+}
+
+// PackageFile is a Go source file from an imported base package.
+type PackageFile struct {
+	Name   string
+	Source []byte
 }
 
 // RenameVariable records a local variable renamed within one function.

@@ -1,6 +1,5 @@
 {
   "origin": "gopls quickfix at sample.go:#0-#102 (Add field names to struct literal). Settings {'analyses': {'composites': True}}.",
-  "difficulty": "3 (declarations and references for composites)",
   "findings": [
     {
       "kind": "analyzer-composites",

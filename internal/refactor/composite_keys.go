@@ -16,15 +16,8 @@ func compositeKeys(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
 }
 
 func keyedLiteral(c *syntaxContext, before, after *ast.CompositeLit) (sourceRewrite, bool) {
-	name, ok := before.Type.(*ast.Ident)
-	if !ok {
-		return sourceRewrite{}, false
-	}
-	target, ok := after.Type.(*ast.Ident)
-	if !ok {
-		return sourceRewrite{}, false
-	}
-	if name.Name != target.Name {
+	kind, description := compositeKeyFinding(c, before.Type, after.Type)
+	if kind == "" {
 		return sourceRewrite{}, false
 	}
 	if len(before.Elts) != len(after.Elts) {
@@ -34,9 +27,48 @@ func keyedLiteral(c *syntaxContext, before, after *ast.CompositeLit) (sourceRewr
 	if len(edits) == 0 {
 		return sourceRewrite{}, false
 	}
-	description := "Add keys to the " + target.Name + " literal"
 	line := posLine(c.afterPositions, after.Pos())
-	return sourceRewrite{edits, syntaxRewrite{c.path, line, "inlay-composite-keys", description}}, true
+	return sourceRewrite{edits, syntaxRewrite{c.path, line, kind, description}}, true
+}
+
+func compositeKeyFinding(c *syntaxContext, before, after ast.Expr) (Kind, string) {
+	switch {
+	case before == nil:
+		return "", ""
+	case after == nil:
+		return "", ""
+	case !c.sameNode(before, after):
+		return "", ""
+	}
+	switch target := after.(type) {
+	case *ast.Ident:
+		return "inlay-composite-keys", "Add keys to the " + target.Name + " literal"
+	case *ast.SelectorExpr:
+		if sameImportedType(c, before, target) {
+			return "analyzer-composites", "Add field names to struct literal"
+		}
+	}
+	return "", ""
+}
+
+func sameImportedType(c *syntaxContext, before ast.Expr, after *ast.SelectorExpr) bool {
+	left, right := c.localBindings().info.TypeOf(before), c.targetBindings().info.TypeOf(after)
+	switch {
+	case left == nil:
+		return false
+	case right == nil:
+		return false
+	}
+	// Each snapshot has its own type checker. Compare package paths and names.
+	named, ok := types.Unalias(left).(*types.Named)
+	switch {
+	case !ok:
+		return false
+	case named.Obj().Pkg() == nil:
+		return false
+	}
+	obj := named.Obj()
+	return isNamedType(right, obj.Pkg().Path(), obj.Name())
 }
 
 func literalKeyEdits(c *syntaxContext, before, after *ast.CompositeLit) []sourceEdit {

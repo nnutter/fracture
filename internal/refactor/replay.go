@@ -200,7 +200,7 @@ func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
 	context := new(syntaxContext{
 		path: path, before: before, after: after,
 		moduleGoVersion: file.ModuleGoVersion, baseDeclares: file.BaseDeclares,
-		baseSiblingReference: file.BaseSiblingReference,
+		baseSiblingReference: file.BaseSiblingReference, baseImport: file.BaseImport,
 	})
 	matchers := [...]syntaxMatcher{
 		deMorganEdit, boolComparisonEdit, sliceHighEdit, quoteEdit, anyEdit,

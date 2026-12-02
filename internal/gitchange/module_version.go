@@ -8,12 +8,14 @@ import (
 	"github.com/go-git/go-git/v6/plumbing/filemode"
 	"github.com/go-git/go-git/v6/plumbing/object"
 	"golang.org/x/mod/modfile"
+
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) error {
 	type packageContext struct {
-		version string
-		names   basePackageNames
+		module baseModule
+		names  basePackageNames
 	}
 	packages := make(map[string]packageContext)
 	for i := range changes {
@@ -24,14 +26,17 @@ func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) e
 		dir := path.Dir(source.Path)
 		pkg, found := packages[dir]
 		if !found {
-			version, err := moduleGoVersion(repo, base, dir)
+			module, err := baseModuleForDir(repo, base, dir)
 			if err != nil {
 				return err
 			}
-			pkg = packageContext{version, basePackageLookup(repo, base, dir)}
+			pkg = packageContext{module, basePackageLookup(repo, base, dir)}
 			packages[dir] = pkg
 		}
-		source.ModuleGoVersion = pkg.version
+		source.ModuleGoVersion = pkg.module.version
+		source.BaseImport = func(importPath string) []refactor.PackageFile {
+			return baseImportFiles(repo, base, pkg.module, importPath)
+		}
 		source.BaseDeclares = pkg.names.declares
 		filename := path.Base(source.Path)
 		source.BaseSiblingReference = func(packageName, name string) bool {
@@ -41,38 +46,46 @@ func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) e
 	return nil
 }
 
-func moduleGoVersion(repo *git.Repository, base *object.Tree, dir string) (string, error) {
+type baseModule struct {
+	dir, path, version string
+}
+
+func baseModuleForDir(repo *git.Repository, base *object.Tree, dir string) (baseModule, error) {
 	for {
 		name := path.Join(dir, "go.mod")
 		entry, err := treeEntry(base, name)
 		if err != nil {
-			return "", fmt.Errorf("find %q in base snapshot: %w", name, err)
+			return baseModule{}, fmt.Errorf("find %q in base snapshot: %w", name, err)
 		}
 		if entry.Mode != filemode.Empty {
-			return readModuleGoVersion(repo, entry, name)
+			return readBaseModule(repo, entry, name)
 		}
 		if dir == "." {
-			return "", nil
+			return baseModule{}, nil
 		}
 		dir = path.Dir(dir)
 	}
 }
 
-func readModuleGoVersion(repo *git.Repository, entry object.TreeEntry, name string) (string, error) {
+func readBaseModule(repo *git.Repository, entry object.TreeEntry, name string) (baseModule, error) {
 	if !isStagedFile(entry.Mode) {
-		return "", nil
+		return baseModule{}, nil
 	}
 	data, err := readStagedBlob(repo, entry.Hash)
 	if err != nil {
-		return "", fmt.Errorf("read %q in base snapshot: %w", name, err)
+		return baseModule{}, fmt.Errorf("read %q in base snapshot: %w", name, err)
 	}
 	module, err := modfile.ParseLax(name, data, nil)
 	if err != nil {
 		// Other matchers can still use the source when its version is unknown.
-		return "", nil
+		return baseModule{}, nil
 	}
-	if module.Go == nil {
-		return "", nil
+	context := baseModule{dir: path.Dir(name)}
+	if module.Module != nil {
+		context.path = module.Module.Mod.Path
 	}
-	return "go" + module.Go.Version, nil
+	if module.Go != nil {
+		context.version = "go" + module.Go.Version
+	}
+	return context, nil
 }
