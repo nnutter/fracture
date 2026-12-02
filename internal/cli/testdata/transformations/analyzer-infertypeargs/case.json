@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix '-title=type arguments' 'sample.go:#0-#95'",
-  "difficulty": "2 (typed rewrite from infertypeargs)",
   "findings": [
     {
       "kind": "infertypeargs",
