@@ -6,7 +6,7 @@ type expressionMatcher func(*syntaxContext, ast.Expr, ast.Expr) (sourceRewrite, 
 
 func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
 	targets := alignedExpressions(c, aligned)
-	matchers := [...]expressionMatcher{convertRuneString, simplifyFormatting, simplifyTimeDifference, simplifyStringIndex, simplifyAppendClone, simplifyFormattedBytes, simplifyReplaceAll}
+	matchers := [...]expressionMatcher{convertRuneString, simplifyFormatting, simplifyTimeDifference, simplifyStringIndex, simplifyAppendClone, simplifyFormattedBytes, simplifyReplaceAll, simplifyBytesCompare}
 	var rewrites []sourceRewrite
 	for node := range ast.Preorder(c.file) {
 		before, ok := node.(ast.Expr)

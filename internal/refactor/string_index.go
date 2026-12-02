@@ -55,7 +55,11 @@ func isStringIndexTest(c *syntaxContext, comparison *ast.BinaryExpr, index, targ
 	if !packageFunction(c.targetBindings(), target.Fun, "strings", "Contains") {
 		return false
 	}
-	bound := bindings.info.Types[comparison.Y].Value
+	return isZeroInteger(bindings, comparison.Y)
+}
+
+func isZeroInteger(bindings *localBindings, expr ast.Expr) bool {
+	bound := bindings.info.Types[expr].Value
 	if bound == nil {
 		return false
 	}
