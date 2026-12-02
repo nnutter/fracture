@@ -11,8 +11,14 @@ type syntaxContext struct {
 	before, after   []byte
 	file            *ast.File
 	positions       *token.FileSet
+	afterFile       *ast.File
+	afterPositions  *token.FileSet
 	bindings        *localBindings
 	moduleGoVersion string
+}
+
+func (c *syntaxContext) afterOffset(pos token.Pos) int {
+	return c.afterPositions.PositionFor(pos, false).Offset
 }
 
 func (c *syntaxContext) localBindings() *localBindings {
@@ -36,6 +42,13 @@ func (c *syntaxContext) parse() bool {
 	}
 	c.file, c.positions = file, positions
 	return true
+}
+
+func (c *syntaxContext) parseAfter() bool {
+	if c.afterFile == nil {
+		c.afterFile, c.afterPositions, _ = parseGoFile(c.path, c.after)
+	}
+	return c.afterFile != nil
 }
 
 func (c *syntaxContext) usesGoVersion(minimum string) bool {

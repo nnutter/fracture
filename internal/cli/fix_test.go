@@ -82,23 +82,42 @@ func TestFixRefusesDirtyWorktreeWithoutChangingHead(t *testing.T) {
 	assert.Equal(t, renamedSource, string(source))
 }
 
-func TestFixPreservesBehaviorEditOnSameLineAsAny(t *testing.T) {
+func TestFixPreservesSameLineEdits(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is required to update the branch")
 	}
-	repo, dir := newRepo(t)
-	const before = "package sample\n\nfunc Value() interface{} { return 1 }\n"
-	const intermediate = "package sample\n\nfunc Value() any { return 1 }\n"
-	const after = "package sample\n\nfunc Value() any { return 2 }\n"
-	write(t, repo, "go.mod", "module example.com/sample\n\ngo 1.27\n")
-	write(t, repo, "sample.go", before)
-	commit(t, repo, "Add Value")
-	write(t, repo, "sample.go", after)
-	commit(t, repo, "Change Value")
+	const prefix = "package sample\n\n"
+	cases := []struct {
+		name, before, intermediate, after string
+	}{
+		{
+			name:         "any",
+			before:       "func Value() interface{} { return 1 }",
+			intermediate: "func Value() any { return 1 }",
+			after:        "func Value() any { return 2 }",
+		},
+		{
+			name:         "De_Morgan",
+			before:       "func Ready(a, b bool) (bool, int) { return !(a && b), 1 }",
+			intermediate: "func Ready(a, b bool) (bool, int) { return !a || !b, 1 }",
+			after:        "func Ready(a, b bool) (bool, int) { return !a || !b, 2 }",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			repo, dir := newRepo(t)
+			write(t, repo, "go.mod", "module example.com/sample\n\ngo 1.27\n")
+			write(t, repo, "sample.go", prefix+tc.before+"\n")
+			commit(t, repo, "Add sample")
+			write(t, repo, "sample.go", prefix+tc.after+"\n")
+			commit(t, repo, "Change sample")
 
-	_, stderr, code := run(t, "fix", "--repo", dir)
-	require.Zero(t, code, stderr)
-	assert.Equal(t, strings.TrimSpace(intermediate), runGit(t, dir, "show", "HEAD^:sample.go"))
-	assert.Equal(t, strings.TrimSpace(after), runGit(t, dir, "show", "HEAD:sample.go"))
+			_, stderr, code := run(t, "fix", "--repo", dir)
+			require.Zero(t, code, stderr)
+			assert.Equal(t, prefix+tc.intermediate, runGit(t, dir, "show", "HEAD^:sample.go"))
+			assert.Equal(t, prefix+tc.after, runGit(t, dir, "show", "HEAD:sample.go"))
+		})
+	}
 }

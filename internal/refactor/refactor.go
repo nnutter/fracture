@@ -11,6 +11,7 @@ type Kind string
 const (
 	KindRenameVariable           Kind = "rename-variable"
 	KindChangeQuote              Kind = "change-quote"
+	KindDeMorgan                 Kind = "analyzer-qf1001"
 	KindUseAny                   Kind = "any"
 	KindRemoveLegacyBuildTag     Kind = "plusbuild"
 	KindDeleteSelfAssignment     Kind = "delete-self-assignment"
