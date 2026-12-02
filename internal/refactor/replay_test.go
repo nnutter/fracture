@@ -15,7 +15,16 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 	cases := []struct {
 		name, before, after, intermediate string
 		kind                              refactor.Kind
+		goVersion                         string
 	}{
+		{
+			name:         "retain a changed replacement string",
+			before:       "import \"strings\"; var word = strings.Replace(\"a\", \"a\", \"b\", -1)",
+			after:        "import \"strings\"; var word = strings.ReplaceAll(\"a\", \"a\", \"c\", )",
+			intermediate: "import \"strings\"; var word = strings.ReplaceAll(\"a\", \"a\", \"b\", )",
+			kind:         "analyzer-qf1004",
+			goVersion:    "go1.27",
+		},
 		{
 			name:         "swap comparison operands",
 			before:       "func f(n int) (bool, int) { return 0 == n, 1 }",
@@ -73,6 +82,7 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			const pkg = "package sample\n"
 			source, findings, err := refactor.Replay(refactor.FileChange{
 				Path: "sample.go", Before: []byte(pkg + tc.before), After: []byte(pkg + tc.after),
+				ModuleGoVersion: tc.goVersion,
 			})
 			require.NoError(t, err)
 			require.Len(t, findings, 1)
