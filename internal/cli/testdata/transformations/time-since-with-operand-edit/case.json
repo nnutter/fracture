@@ -1,0 +1,13 @@
+{
+  "origin": "Apply the analyzer-s1012 edit and change the operand inside the call.",
+  "role": "standalone",
+  "findings": [
+    {
+      "kind": "analyzer-s1012",
+      "file": "sample.go",
+      "line": 5,
+      "description": "Replace with call to time.Since"
+    }
+  ],
+  "remaining": ["sample.go"]
+}

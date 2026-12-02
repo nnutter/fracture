@@ -7,27 +7,9 @@ import (
 	"strconv"
 )
 
-func formattingRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
-	targets := alignedExpressions(c, aligned)
-	var rewrites []sourceRewrite
-	for node := range ast.Preorder(c.file) {
-		call, ok := node.(*ast.CallExpr)
-		if !ok {
-			continue
-		}
-		span := alignedSpan(aligned, c.offset(call.Pos()), c.offset(call.End()), false)
-		if span[0] == span[1] {
-			continue
-		}
-		if rewrite, ok := simplifyFormatting(c, call, targets[span]); ok {
-			rewrites = append(rewrites, rewrite)
-		}
-	}
-	return rewrites
-}
-
-func simplifyFormatting(c *syntaxContext, call *ast.CallExpr, after ast.Expr) (sourceRewrite, bool) {
-	if after == nil {
+func simplifyFormatting(c *syntaxContext, before, after ast.Expr) (sourceRewrite, bool) {
+	call, ok := before.(*ast.CallExpr)
+	if !ok {
 		return sourceRewrite{}, false
 	}
 	if call.Ellipsis.IsValid() {
