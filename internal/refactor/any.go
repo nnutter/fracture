@@ -18,7 +18,7 @@ func anyEdit(c *syntaxContext, change tokenChange) (sourceEdit, syntaxRewrite, b
 		return sourceEdit{}, syntaxRewrite{}, false
 	}
 	alias := change.after[0]
-	if alias.text != "any" || !c.parse() {
+	if alias.text != "any" || !c.usesGoVersion("go1.18") {
 		return sourceEdit{}, syntaxRewrite{}, false
 	}
 	if !resolvesToBuiltinAny(c, start.offset) {

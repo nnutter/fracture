@@ -1,0 +1,5 @@
+{
+  "origin": "Synthetic removal of a range variable copy while upgrading a nested module from Go 1.21 to Go 1.22",
+  "role": "standalone",
+  "remaining": ["legacy/go.mod", "legacy/sample.go"]
+}

@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=redeclaration 'sample.go:#0-#200'",
-  "difficulty": "1 (local syntax rewrite from forvar)",
   "findings": [
     {
       "kind": "forvar",

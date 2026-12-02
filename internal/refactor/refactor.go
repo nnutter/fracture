@@ -13,6 +13,7 @@ const (
 	KindChangeQuote              Kind = "change-quote"
 	KindUseAny                   Kind = "any"
 	KindDeleteSelfAssignment     Kind = "delete-self-assignment"
+	KindRemoveRangeVariableCopy  Kind = "forvar"
 	KindSimplifyRange            Kind = "simplifyrange"
 	KindRemoveBlankReceive       Kind = "analyzer-s1005"
 	KindSimplifyCompositeLiteral Kind = "simplifycompositelit"
@@ -45,6 +46,8 @@ type FileChange struct {
 	Path   string
 	Before []byte
 	After  []byte
+	// ModuleGoVersion is the base module's Go version, such as "go1.22".
+	ModuleGoVersion string
 }
 
 // RenameVariable records a local variable renamed within one function.

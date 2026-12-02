@@ -24,7 +24,7 @@ func Replay(change FileChange) ([]byte, []Refactoring, error) {
 	for _, rename := range renames {
 		findings = append(findings, rename)
 	}
-	edits, rewrites := syntaxEdits(change.Path, source, change.After)
+	edits, rewrites := syntaxEdits(change.Path, source, change.After, change.ModuleGoVersion)
 	findings = append(findings, rewrites...)
 	sortRefactorings(findings)
 	return applySourceEdits(source, edits), findings, nil
@@ -148,7 +148,7 @@ func alignTokens(before, after []sourceToken) []tokenChange {
 	return changes
 }
 
-func syntaxEdits(path string, before, after []byte) ([]sourceEdit, []Refactoring) {
+func syntaxEdits(path string, before, after []byte, moduleGoVersion string) ([]sourceEdit, []Refactoring) {
 	if len(before) == 0 {
 		return nil, nil
 	}
@@ -160,8 +160,8 @@ func syntaxEdits(path string, before, after []byte) ([]sourceEdit, []Refactoring
 	}
 	var edits []sourceEdit
 	var findings []Refactoring
-	context := new(syntaxContext{path: path, before: before, after: after})
-	matchers := [...]syntaxMatcher{quoteEdit, anyEdit, selfAssignmentEdit, blankBindingEdit, compositeTypeEdit}
+	context := new(syntaxContext{path: path, before: before, after: after, moduleGoVersion: moduleGoVersion})
+	matchers := [...]syntaxMatcher{quoteEdit, anyEdit, redundantAssignmentEdit, blankBindingEdit, compositeTypeEdit}
 	for _, change := range alignTokens(scanSource(path, before), scanSource(path, after)) {
 		for _, match := range matchers {
 			edit, finding, ok := match(context, change)

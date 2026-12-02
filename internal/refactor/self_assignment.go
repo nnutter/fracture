@@ -6,7 +6,7 @@ import (
 	"go/token"
 )
 
-func selfAssignmentEdit(c *syntaxContext, change tokenChange) (sourceEdit, syntaxRewrite, bool) {
+func redundantAssignmentEdit(c *syntaxContext, change tokenChange) (sourceEdit, syntaxRewrite, bool) {
 	if !isStandaloneSelfAssignment(change) {
 		return sourceEdit{}, syntaxRewrite{}, false
 	}
@@ -21,11 +21,26 @@ func selfAssignmentEdit(c *syntaxContext, change tokenChange) (sourceEdit, synta
 	if c.before[newline] != '\n' {
 		return sourceEdit{}, syntaxRewrite{}, false
 	}
-	if !hasLocalSelfAssignment(c, start) {
+	kind, description := redundantAssignment(c, change.before[1].kind, start, change.before[0].text)
+	if kind == "" {
 		return sourceEdit{}, syntaxRewrite{}, false
 	}
-	finding := syntaxRewrite{c.path, change.nextAfter.line, KindDeleteSelfAssignment, "delete self assignment"}
+	finding := syntaxRewrite{c.path, change.nextAfter.line, kind, description}
 	return sourceEdit{start: lineStart, end: newline + 1}, finding, true
+}
+
+func redundantAssignment(c *syntaxContext, operator token.Token, offset int, name string) (Kind, string) {
+	switch operator {
+	case token.ASSIGN:
+		if hasLocalSelfAssignment(c, offset) {
+			return KindDeleteSelfAssignment, "delete self assignment"
+		}
+	case token.DEFINE:
+		if hasInitialRangeCopy(c, offset, name) {
+			return KindRemoveRangeVariableCopy, "analyzer forvar"
+		}
+	}
+	return "", ""
 }
 
 func isStandaloneSelfAssignment(change tokenChange) bool {
@@ -36,7 +51,10 @@ func isStandaloneSelfAssignment(change tokenChange) bool {
 		return false
 	}
 	name, assign, value, semi := change.before[0], change.before[1], change.before[2], change.before[3]
-	if name.kind != token.IDENT || !isAssignmentToken(assign) {
+	if name.kind != token.IDENT {
+		return false
+	}
+	if !isAssignmentToken(assign) {
 		return false
 	}
 	if value.kind != token.IDENT {
@@ -49,7 +67,11 @@ func isStandaloneSelfAssignment(change tokenChange) bool {
 }
 
 func isAssignmentToken(tok sourceToken) bool {
-	return tok.kind == token.ASSIGN
+	switch tok.kind {
+	case token.ASSIGN, token.DEFINE:
+		return true
+	}
+	return false
 }
 
 func hasLocalSelfAssignment(c *syntaxContext, offset int) bool {
