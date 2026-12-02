@@ -57,9 +57,7 @@ func unaryCall(expr ast.Expr) *ast.CallExpr {
 	switch {
 	case !ok:
 		return nil
-	case len(call.Args) != 1:
-		return nil
-	case call.Ellipsis.IsValid():
+	case !fixedArity(call, 1):
 		return nil
 	default:
 		return call

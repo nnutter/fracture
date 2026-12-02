@@ -32,7 +32,7 @@ func reflectionInterfaceReceiver(bindings *localBindings, assertion *ast.TypeAss
 	switch {
 	case !ok:
 		return nil
-	case !isArgumentlessCall(call):
+	case !fixedArity(call, 0):
 		return nil
 	}
 	// A single-result assertion panics on a mismatch. Only the comma-ok

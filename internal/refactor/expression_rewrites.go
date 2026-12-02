@@ -7,6 +7,13 @@ import (
 
 type expressionMatcher func(*syntaxContext, ast.Expr, ast.Expr) (sourceRewrite, bool)
 
+func fixedArity(call *ast.CallExpr, arity int) bool {
+	if call.Ellipsis.IsValid() {
+		return false
+	}
+	return len(call.Args) == arity
+}
+
 func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
 	targets := alignedExpressions(c, aligned)
 	returns := alignedReturnExpressions(c, aligned)

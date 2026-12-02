@@ -35,9 +35,7 @@ func binaryCall(expr ast.Expr) *ast.CallExpr {
 	switch {
 	case !ok:
 		return nil
-	case len(call.Args) != 2:
-		return nil
-	case call.Ellipsis.IsValid():
+	case !fixedArity(call, 2):
 		return nil
 	default:
 		return call

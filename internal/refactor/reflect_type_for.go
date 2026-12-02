@@ -4,7 +4,7 @@ import "go/ast"
 
 func simplifyReflectTypeFor(c *syntaxContext, before, after ast.Expr) (sourceRewrite, bool) {
 	call, ok := after.(*ast.CallExpr)
-	if !ok || !isArgumentlessCall(call) {
+	if !ok || !fixedArity(call, 0) {
 		return sourceRewrite{}, false
 	}
 	target, ok := call.Fun.(*ast.IndexExpr)
@@ -25,13 +25,9 @@ func simplifyReflectTypeFor(c *syntaxContext, before, after ast.Expr) (sourceRew
 	return replaceAroundOperands(c, before, after, []ast.Expr{pointer.X}, []ast.Expr{target.Index}, finding)
 }
 
-func isArgumentlessCall(call *ast.CallExpr) bool {
-	return len(call.Args) == 0 && !call.Ellipsis.IsValid()
-}
-
 func reflectedPointer(c *syntaxContext, expr ast.Expr) (*ast.StarExpr, ast.Expr) {
 	outer, ok := expr.(*ast.CallExpr)
-	if !ok || !isArgumentlessCall(outer) {
+	if !ok || !fixedArity(outer, 0) {
 		return nil, nil
 	}
 	elem, ok := outer.Fun.(*ast.SelectorExpr)

@@ -18,6 +18,14 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain edits to the input and body of a string range",
+			before:       "import \"strings\"; func f(s, t string) { for _, word := range strings.Fields(s) { println(word, 1) } }",
+			after:        "import \"strings\"; func f(s, t string) { for word := range strings.FieldsSeq(t) { println(word, 2) } }",
+			intermediate: "import \"strings\"; func f(s, t string) { for word := range strings.FieldsSeq(s) { println(word, 1) } }",
+			kind:         "stringsseq",
+			goVersion:    "go1.27",
+		},
+		{
 			name:         "retain both operands when reflection reverses them",
 			before:       "import \"reflect\"; func f(a, b reflect.Value) { _, _ = a.Interface().(int) }",
 			after:        "import \"reflect\"; func f(a, b reflect.Value) { _, _ = reflect.TypeAssert[string](b) }",
