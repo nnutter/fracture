@@ -81,3 +81,24 @@ func TestFixRefusesDirtyWorktreeWithoutChangingHead(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, renamedSource, string(source))
 }
+
+func TestFixPreservesBehaviorEditOnSameLineAsAny(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is required to update the branch")
+	}
+	repo, dir := newRepo(t)
+	const before = "package sample\n\nfunc Value() interface{} { return 1 }\n"
+	const intermediate = "package sample\n\nfunc Value() any { return 1 }\n"
+	const after = "package sample\n\nfunc Value() any { return 2 }\n"
+	write(t, repo, "go.mod", "module example.com/sample\n\ngo 1.27\n")
+	write(t, repo, "sample.go", before)
+	commit(t, repo, "Add Value")
+	write(t, repo, "sample.go", after)
+	commit(t, repo, "Change Value")
+
+	_, stderr, code := run(t, "fix", "--repo", dir)
+	require.Zero(t, code, stderr)
+	assert.Equal(t, strings.TrimSpace(intermediate), runGit(t, dir, "show", "HEAD^:sample.go"))
+	assert.Equal(t, strings.TrimSpace(after), runGit(t, dir, "show", "HEAD:sample.go"))
+}

@@ -79,6 +79,5 @@ func assignsLocal(c *syntaxContext, stmt ast.Stmt) bool {
 	if !ok {
 		return false
 	}
-	bindings := typeCheckLocals(c.file, c.positions)
-	return bindings.variable(id) != nil
+	return c.localBindings().variable(id) != nil
 }

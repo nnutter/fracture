@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=any 'sample.go:#0-#74'",
-  "difficulty": "1 (local syntax rewrite from any)",
   "findings": [
     {
       "kind": "any",

@@ -161,7 +161,7 @@ func syntaxEdits(path string, before, after []byte) ([]sourceEdit, []Refactoring
 	var edits []sourceEdit
 	var findings []Refactoring
 	context := new(syntaxContext{path: path, before: before, after: after})
-	matchers := [...]syntaxMatcher{quoteEdit, selfAssignmentEdit, blankBindingEdit, compositeTypeEdit}
+	matchers := [...]syntaxMatcher{quoteEdit, anyEdit, selfAssignmentEdit, blankBindingEdit, compositeTypeEdit}
 	for _, change := range alignTokens(scanSource(path, before), scanSource(path, after)) {
 		for _, match := range matchers {
 			edit, finding, ok := match(context, change)

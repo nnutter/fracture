@@ -10,6 +10,14 @@ type syntaxContext struct {
 	before, after []byte
 	file          *ast.File
 	positions     *token.FileSet
+	bindings      *localBindings
+}
+
+func (c *syntaxContext) localBindings() *localBindings {
+	if c.bindings == nil {
+		c.bindings = new(typeCheckLocals(c.file, c.positions))
+	}
+	return c.bindings
 }
 
 func (c *syntaxContext) offset(pos token.Pos) int {
