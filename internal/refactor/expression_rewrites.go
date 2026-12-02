@@ -6,7 +6,7 @@ type expressionMatcher func(*syntaxContext, ast.Expr, ast.Expr) (sourceRewrite, 
 
 func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
 	targets := alignedExpressions(c, aligned)
-	matchers := [...]expressionMatcher{simplifyFormatting, simplifyTimeDifference}
+	matchers := [...]expressionMatcher{simplifyFormatting, simplifyTimeDifference, simplifyStringIndex}
 	var rewrites []sourceRewrite
 	for node := range ast.Preorder(c.file) {
 		before, ok := node.(ast.Expr)
@@ -31,13 +31,13 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 	return rewrites
 }
 
-// replaceAroundOperand retains the original operand even when the target has
-// a separate change to that operand.
-func replaceAroundOperand(c *syntaxContext, before, arg, after, targetArg ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
+// replaceAroundOperands keeps the original operands and separators while
+// replacing the surrounding syntax.
+func replaceAroundOperands(c *syntaxContext, before, after ast.Expr, args, targetArgs []ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
 	start, end := c.offset(before.Pos()), c.offset(before.End())
-	argStart, argEnd := c.offset(arg.Pos()), c.offset(arg.End())
-	prefix := c.after[c.afterOffset(after.Pos()):c.afterOffset(targetArg.Pos())]
-	suffix := c.after[c.afterOffset(targetArg.End()):c.afterOffset(after.End())]
+	argStart, argEnd := c.offset(args[0].Pos()), c.offset(args[len(args)-1].End())
+	prefix := c.after[c.afterOffset(after.Pos()):c.afterOffset(targetArgs[0].Pos())]
+	suffix := c.after[c.afterOffset(targetArgs[len(targetArgs)-1].End()):c.afterOffset(after.End())]
 	if hasComment(c.before[start:argStart]) || hasComment(c.before[argEnd:end]) {
 		return sourceRewrite{}, false
 	}

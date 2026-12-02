@@ -49,7 +49,7 @@ func replayTimeDifference(c *syntaxContext, sub, target *ast.CallExpr, receiver 
 	}
 	line := posLine(c.afterPositions, target.Pos())
 	finding := syntaxRewrite{c.path, line, kind, "Replace with call to time." + name}
-	return replaceAroundOperand(c, sub, operand, target, target.Args[0], finding)
+	return replaceAroundOperands(c, sub, target, []ast.Expr{operand}, target.Args, finding)
 }
 
 func unaryCall(expr ast.Expr) *ast.CallExpr {
@@ -85,16 +85,4 @@ func matchesTimeDifference(c *syntaxContext, clock, operand ast.Expr, target *as
 		return false
 	}
 	return samePackageQualifier(c, now.Fun, target.Fun)
-}
-
-func samePackageQualifier(c *syntaxContext, before, after ast.Expr) bool {
-	left, ok := before.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	right, ok := after.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	return c.sameNode(left.X, right.X)
 }

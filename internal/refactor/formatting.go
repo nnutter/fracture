@@ -86,26 +86,3 @@ func unwrapFormatting(c *syntaxContext, call *ast.CallExpr, arg, after ast.Expr,
 		finding: syntaxRewrite{c.path, line, kind, description},
 	}, true
 }
-
-func packageFunction(bindings *localBindings, expr ast.Expr, path, name string) bool {
-	selector, ok := expr.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	id, ok := selector.X.(*ast.Ident)
-	if !ok {
-		return false
-	}
-	pkg, ok := bindings.info.Uses[id].(*types.PkgName)
-	if !ok {
-		return false
-	}
-	if pkg.Imported().Path() != path {
-		return false
-	}
-	fn, ok := bindings.info.Uses[selector.Sel].(*types.Func)
-	if !ok {
-		return false
-	}
-	return fn.Name() == name
-}
