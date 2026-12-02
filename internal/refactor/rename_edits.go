@@ -148,8 +148,9 @@ func bindLocals(path string, source []byte) (localBindings, error) {
 
 func typeCheckLocals(file *ast.File, fset *token.FileSet) localBindings {
 	info := types.Info{
-		Defs: make(map[*ast.Ident]types.Object),
-		Uses: make(map[*ast.Ident]types.Object),
+		Defs:  make(map[*ast.Ident]types.Object),
+		Uses:  make(map[*ast.Ident]types.Object),
+		Types: make(map[ast.Expr]types.TypeAndValue),
 	}
 	// This file may reference imports or other files in its package. Retain
 	// partial type information and require every edited name to resolve.

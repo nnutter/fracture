@@ -3,6 +3,7 @@ package refactor
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
 	"go/version"
 )
 
@@ -15,10 +16,21 @@ type syntaxContext struct {
 	afterPositions  *token.FileSet
 	bindings        *localBindings
 	moduleGoVersion string
+	baseDeclares    func(packageName, name string) bool
 }
 
 func (c *syntaxContext) afterOffset(pos token.Pos) int {
 	return c.afterPositions.PositionFor(pos, false).Offset
+}
+
+func (c *syntaxContext) isPredeclared(name string, object types.Object) bool {
+	if object == nil {
+		return false
+	}
+	if object != types.Universe.Lookup(name) {
+		return false
+	}
+	return c.baseDeclares == nil || !c.baseDeclares(c.file.Name.Name, name)
 }
 
 func (c *syntaxContext) localBindings() *localBindings {

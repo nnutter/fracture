@@ -1,6 +1,5 @@
 {
   "origin": "gopls quickfix at sample.go:#0-#63 (Simplify bool comparison). Settings {'analyses': {'S1002': True}}.",
-  "difficulty": "1 (local syntax rewrite from s1002)",
   "findings": [
     {
       "kind": "analyzer-s1002",

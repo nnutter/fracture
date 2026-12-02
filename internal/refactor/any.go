@@ -1,9 +1,6 @@
 package refactor
 
-import (
-	"go/token"
-	"go/types"
-)
+import "go/token"
 
 func anyEdit(c *syntaxContext, change tokenChange) (sourceEdit, syntaxRewrite, bool) {
 	if len(change.before) != 3 {
@@ -39,5 +36,5 @@ func resolvesToBuiltinAny(c *syntaxContext, offset int) bool {
 		return false
 	}
 	_, object := scope.LookupParent("any", pos)
-	return object == types.Universe.Lookup("any")
+	return c.isPredeclared("any", object)
 }

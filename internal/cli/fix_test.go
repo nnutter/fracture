@@ -90,6 +90,7 @@ func TestFixPreservesSameLineEdits(t *testing.T) {
 	const prefix = "package sample\n\n"
 	cases := []struct {
 		name, before, intermediate, after string
+		companion                         string
 	}{
 		{
 			name:         "any",
@@ -103,6 +104,19 @@ func TestFixPreservesSameLineEdits(t *testing.T) {
 			intermediate: "func Ready(a, b bool) (bool, int) { return !a || !b, 1 }",
 			after:        "func Ready(a, b bool) (bool, int) { return !a || !b, 2 }",
 		},
+		{
+			name:         "boolean_comparison",
+			before:       "func Ready(ok bool) (bool, int) { return ok != false, 1 }",
+			intermediate: "func Ready(ok bool) (bool, int) { return ok, 1 }",
+			after:        "func Ready(ok bool) (bool, int) { return ok, 2 }",
+		},
+		{
+			name:         "shadowed_boolean_constant",
+			before:       "func Ready(a, b bool) (bool, bool) { return !(a && b), a == true }",
+			intermediate: "func Ready(a, b bool) (bool, bool) { return !a || !b, a == true }",
+			after:        "func Ready(a, b bool) (bool, bool) { return !a || !b, a }",
+			companion:    "const true = false",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -110,6 +124,9 @@ func TestFixPreservesSameLineEdits(t *testing.T) {
 			repo, dir := newRepo(t)
 			write(t, repo, "go.mod", "module example.com/sample\n\ngo 1.27\n")
 			write(t, repo, "sample.go", prefix+tc.before+"\n")
+			if tc.companion != "" {
+				write(t, repo, "companion.go", prefix+tc.companion+"\n")
+			}
 			commit(t, repo, "Add sample")
 			write(t, repo, "sample.go", prefix+tc.after+"\n")
 			commit(t, repo, "Change sample")

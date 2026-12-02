@@ -56,7 +56,7 @@ func CommitSnapshot(ctx context.Context, repo *git.Repository, commit *object.Co
 		changes = append(changes, change)
 	}
 	sortChanges(changes)
-	if err := setModuleGoVersions(repo, base, changes); err != nil {
+	if err := setBaseContext(repo, base, changes); err != nil {
 		return nil, err
 	}
 	return changes, nil
@@ -114,7 +114,7 @@ func localChanges(ctx context.Context, repo *git.Repository, wt *git.Worktree, b
 		}
 	}
 	sortChanges(changes)
-	if err := setModuleGoVersions(repo, base, changes); err != nil {
+	if err := setBaseContext(repo, base, changes); err != nil {
 		return nil, err
 	}
 	return changes, nil

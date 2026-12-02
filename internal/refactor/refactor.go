@@ -12,6 +12,7 @@ const (
 	KindRenameVariable           Kind = "rename-variable"
 	KindChangeQuote              Kind = "change-quote"
 	KindDeMorgan                 Kind = "analyzer-qf1001"
+	KindSimplifyBoolComparison   Kind = "analyzer-s1002"
 	KindUseAny                   Kind = "any"
 	KindRemoveLegacyBuildTag     Kind = "plusbuild"
 	KindDeleteSelfAssignment     Kind = "delete-self-assignment"
@@ -50,6 +51,9 @@ type FileChange struct {
 	After  []byte
 	// ModuleGoVersion is the base module's Go version, such as "go1.22".
 	ModuleGoVersion string
+	// BaseDeclares checks for package declarations in the base snapshot.
+	// A nil function means Before is the only available source.
+	BaseDeclares func(packageName, name string) bool
 }
 
 // RenameVariable records a local variable renamed within one function.

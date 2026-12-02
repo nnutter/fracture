@@ -10,24 +10,29 @@ import (
 	"golang.org/x/mod/modfile"
 )
 
-func setModuleGoVersions(repo *git.Repository, base *object.Tree, changes []Change) error {
-	versions := make(map[string]string)
+func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) error {
+	type packageContext struct {
+		version  string
+		declares func(string, string) bool
+	}
+	packages := make(map[string]packageContext)
 	for i := range changes {
 		source := &changes[i].Source
 		if len(source.Before) == 0 {
 			continue
 		}
 		dir := path.Dir(source.Path)
-		version, found := versions[dir]
+		pkg, found := packages[dir]
 		if !found {
-			var err error
-			version, err = moduleGoVersion(repo, base, dir)
+			version, err := moduleGoVersion(repo, base, dir)
 			if err != nil {
 				return err
 			}
-			versions[dir] = version
+			pkg = packageContext{version, basePackageLookup(repo, base, dir)}
+			packages[dir] = pkg
 		}
-		source.ModuleGoVersion = version
+		source.ModuleGoVersion = pkg.version
+		source.BaseDeclares = pkg.declares
 	}
 	return nil
 }
