@@ -100,6 +100,22 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 	}
 }
 
+func TestReplaySharesRequiredImport(t *testing.T) {
+	t.Parallel()
+
+	const before = "package sample\n\nfunc f(a, b []int) ([]int, []int) { return a[:len(a):len(a)], b[:len(b):len(b)] }\n"
+	const after = "package sample\n\nimport \"slices\"\n\nfunc f(a, b []int) ([]int, []int) { return slices.Clip(a), slices.Clip(a) }\n"
+	const intermediate = "package sample\n\nimport \"slices\"\n\nfunc f(a, b []int) ([]int, []int) { return slices.Clip(a), slices.Clip(b) }\n"
+	source, findings, err := refactor.Replay(refactor.FileChange{
+		Path: "sample.go", Before: []byte(before), After: []byte(after), ModuleGoVersion: "go1.27",
+	})
+	require.NoError(t, err)
+	require.Len(t, findings, 2)
+	assert.Equal(t, "slicesclip", string(findings[0].Kind()))
+	assert.Equal(t, "slicesclip", string(findings[1].Kind()))
+	assert.Equal(t, intermediate, string(source))
+}
+
 func TestReplayLeavesExtractionThatNeedsNewReturnType(t *testing.T) {
 	t.Parallel()
 

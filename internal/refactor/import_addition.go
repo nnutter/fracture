@@ -79,7 +79,7 @@ func addLeadingImport(c *syntaxContext, rewrite sourceRewrite, path string) (sou
 	if hasComment(insertion) {
 		return sourceRewrite{}, false
 	}
-	rewrite.edits = append(rewrite.edits, sourceEdit{at, at, string(insertion)})
+	rewrite.requiredImport = new(sourceEdit{at, at, string(insertion)})
 	rewrite.finding.line = posLine(c.afterPositions, decl.Pos())
 	return rewrite, true
 }

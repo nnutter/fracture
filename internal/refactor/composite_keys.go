@@ -28,7 +28,7 @@ func keyedLiteral(c *syntaxContext, before, after *ast.CompositeLit) (sourceRewr
 		return sourceRewrite{}, false
 	}
 	line := posLine(c.afterPositions, after.Pos())
-	return sourceRewrite{edits, syntaxRewrite{c.path, line, kind, description}}, true
+	return sourceRewrite{edits: edits, finding: syntaxRewrite{c.path, line, kind, description}}, true
 }
 
 func compositeKeyFinding(c *syntaxContext, before, after ast.Expr) (Kind, string) {

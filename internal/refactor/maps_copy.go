@@ -134,5 +134,5 @@ func replayMapCopy(c *syntaxContext, loop *ast.RangeStmt, target *ast.CallExpr, 
 	}
 	replacement := string(prefix) + destination.Name + string(separator) + source.Name + string(suffix)
 	finding := syntaxRewrite{c.path, posLine(c.afterPositions, target.Pos()), "mapsloop", "analyzer mapsloop"}
-	return withRequiredImport(c, sourceRewrite{[]sourceEdit{{start, end, replacement}}, finding}, "maps", target, loop.Pos())
+	return withRequiredImport(c, sourceRewrite{edits: []sourceEdit{{start, end, replacement}}, finding: finding}, "maps", target, loop.Pos())
 }

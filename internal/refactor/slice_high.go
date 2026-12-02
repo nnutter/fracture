@@ -60,33 +60,35 @@ func matchesHighBound(c *syntaxContext, slice *ast.SliceExpr, start, end int) bo
 }
 
 func canOmitHighBound(c *syntaxContext, slice *ast.SliceExpr) bool {
-	receiver, ok := ast.Unparen(slice.X).(*ast.Ident)
+	info := &c.localBindings().info
+	if info.TypeOf(slice) == nil {
+		return false
+	}
+	return isSliceLength(c, slice.X, slice.High) && stableSliceLow(info, slice.Low)
+}
+
+func isSliceLength(c *syntaxContext, operand, bound ast.Expr) bool {
+	receiver, ok := ast.Unparen(operand).(*ast.Ident)
 	if !ok {
 		return false
 	}
-	call, ok := slice.High.(*ast.CallExpr)
-	if !ok {
-		return false
-	}
-	if len(call.Args) != 1 {
+	call := unaryCall(ast.Unparen(bound))
+	if call == nil {
 		return false
 	}
 	length, ok := call.Fun.(*ast.Ident)
 	if !ok {
 		return false
 	}
-	arg, ok := call.Args[0].(*ast.Ident)
+	arg, ok := ast.Unparen(call.Args[0]).(*ast.Ident)
 	if !ok {
 		return false
 	}
 	info := &c.localBindings().info
-	if !c.isPredeclared(length.Name, info.ObjectOf(length)) {
+	if !c.isPredeclared("len", info.ObjectOf(length)) {
 		return false
 	}
-	if info.TypeOf(slice) == nil {
-		return false
-	}
-	return sameSliceBinding(info, receiver, arg) && stableSliceLow(info, slice.Low)
+	return sameSliceBinding(info, receiver, arg)
 }
 
 func sameSliceBinding(info *types.Info, receiver, arg *ast.Ident) bool {

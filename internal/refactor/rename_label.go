@@ -65,7 +65,7 @@ func labelRenames(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
 			continue
 		}
 		line := posLine(c.afterPositions, pair.after.Pos())
-		rewrites = append(rewrites, sourceRewrite{edits, syntaxRewrite{c.path, line, "rename-label", "rename label"}})
+		rewrites = append(rewrites, sourceRewrite{edits: edits, finding: syntaxRewrite{c.path, line, "rename-label", "rename label"}})
 	}
 	return rewrites
 }

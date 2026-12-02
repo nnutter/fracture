@@ -9,6 +9,7 @@ type expressionMatcher func(*syntaxContext, ast.Expr, ast.Expr) (sourceRewrite, 
 
 func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
 	targets := alignedExpressions(c, aligned)
+	returns := alignedReturnExpressions(c, aligned)
 	matchers := [...]expressionMatcher{
 		convertRuneString,
 		simplifyFormatting,
@@ -20,6 +21,7 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		simplifyBytesCompare,
 		simplifyReflectTypeFor,
 		simplifyReflectTypeAssert,
+		simplifySliceClip,
 	}
 	var rewrites []sourceRewrite
 	for node := range ast.Preorder(c.file) {
@@ -27,11 +29,11 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		if !ok {
 			continue
 		}
-		span := alignedSpan(aligned, c.offset(before.Pos()), c.offset(before.End()), false)
-		if span[0] == span[1] {
-			continue
+		after := returns[before]
+		if after == nil {
+			span := alignedSpan(aligned, c.offset(before.Pos()), c.offset(before.End()), false)
+			after = targets[span]
 		}
-		after := targets[span]
 		if after == nil {
 			continue
 		}
@@ -43,6 +45,21 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		}
 	}
 	return rewrites
+}
+
+// Repeated operand tokens can align across results in the same return.
+// Pair those expressions by position in the aligned return statements.
+func alignedReturnExpressions(c *syntaxContext, aligned []alignedToken) map[ast.Expr]ast.Expr {
+	targets := make(map[ast.Expr]ast.Expr)
+	for before, after := range alignedNodes[*ast.ReturnStmt](c, aligned) {
+		if len(before.Results) != len(after.Results) {
+			continue
+		}
+		for i, expr := range before.Results {
+			targets[expr] = after.Results[i]
+		}
+	}
+	return targets
 }
 
 // replaceAroundSwappedOperands moves the two base expressions into the

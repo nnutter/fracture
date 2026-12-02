@@ -167,6 +167,9 @@ func alignedExpressions(c *syntaxContext, aligned []alignedToken) map[[2]int]ast
 		}
 		start, end := c.afterOffset(expr.Pos()), c.afterOffset(expr.End())
 		span := alignedSpan(aligned, start, end, true)
+		if span[0] == span[1] {
+			continue
+		}
 		if targets[span] == nil {
 			targets[span] = expr
 		}

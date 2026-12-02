@@ -249,8 +249,9 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 }
 
 type sourceRewrite struct {
-	edits   []sourceEdit
-	finding syntaxRewrite
+	edits          []sourceEdit
+	finding        syntaxRewrite
+	requiredImport *sourceEdit
 }
 
 // Add a rewrite only if all of its edits can be replayed together.
@@ -259,6 +260,12 @@ func addRewrite(edits []sourceEdit, findings []Refactoring, rewrite sourceRewrit
 		if slices.ContainsFunc(edits, candidate.overlaps) {
 			return edits, findings
 		}
+	}
+	if importEdit := rewrite.requiredImport; importEdit != nil && !slices.Contains(edits, *importEdit) {
+		if slices.ContainsFunc(edits, importEdit.overlaps) {
+			return edits, findings
+		}
+		edits = append(edits, *importEdit)
 	}
 	return append(edits, rewrite.edits...), append(findings, rewrite.finding)
 }

@@ -106,7 +106,7 @@ func replayAtomicStorage(c *syntaxContext, aligned []alignedToken, before, after
 		return sourceRewrite{}, false
 	}
 	line := posLine(c.afterPositions, after.Pos())
-	return sourceRewrite{edits, syntaxRewrite{c.path, line, "atomictypes", "analyzer atomictypes"}}, true
+	return sourceRewrite{edits: edits, finding: syntaxRewrite{c.path, line, "atomictypes", "analyzer atomictypes"}}, true
 }
 
 func atomicCallEdits(c *syntaxContext, before, after *ast.CallExpr, storage *atomicStorage) []sourceEdit {
