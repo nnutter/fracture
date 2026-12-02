@@ -1,9 +1,7 @@
 // Package refactor detects Go refactorings between before and after sources.
 //
-// The MVP focuses on five local refactorings: variable renames, extract
-// variable, inline variable, extract function, and inline function.
-// Detection is purely syntactic and works on in-memory source bytes so it
-// can be tested without touching disk.
+// Detect proposes syntactic candidates. Replay applies supported refactorings
+// to the before source so callers can identify the remaining edits.
 package refactor
 
 // Kind identifies the kind of refactoring that was detected.
@@ -11,15 +9,16 @@ type Kind string
 
 // Supported refactoring kinds.
 const (
-	KindRenameVariable       Kind = "rename-variable"
-	KindChangeQuote          Kind = "change-quote"
-	KindDeleteSelfAssignment Kind = "delete-self-assignment"
-	KindSimplifyRange        Kind = "simplifyrange"
-	KindRemoveBlankReceive   Kind = "analyzer-s1005"
-	KindExtractVariable      Kind = "extract-variable"
-	KindInlineVariable       Kind = "inline-variable"
-	KindExtractFunction      Kind = "extract-function"
-	KindInlineFunction       Kind = "inline-function"
+	KindRenameVariable           Kind = "rename-variable"
+	KindChangeQuote              Kind = "change-quote"
+	KindDeleteSelfAssignment     Kind = "delete-self-assignment"
+	KindSimplifyRange            Kind = "simplifyrange"
+	KindRemoveBlankReceive       Kind = "analyzer-s1005"
+	KindSimplifyCompositeLiteral Kind = "simplifycompositelit"
+	KindExtractVariable          Kind = "extract-variable"
+	KindInlineVariable           Kind = "inline-variable"
+	KindExtractFunction          Kind = "extract-function"
+	KindInlineFunction           Kind = "inline-function"
 )
 
 // Refactoring is a single detected refactoring in one file.

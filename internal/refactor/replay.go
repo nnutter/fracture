@@ -103,16 +103,16 @@ func tokenIDs(tokens []sourceToken, ids map[tokenKey]rune, next rune) ([]rune, r
 
 type tokenChange struct {
 	before, after []sourceToken
-	nextAfterLine int
+	nextAfter     sourceToken
 }
 
 func (change tokenChange) changed() bool {
 	return len(change.before)+len(change.after) != 0
 }
 
-func (change tokenChange) withNextLine(after []sourceToken) tokenChange {
+func (change tokenChange) withNextToken(after []sourceToken) tokenChange {
 	if len(after) != 0 {
-		change.nextAfterLine = after[0].line
+		change.nextAfter = after[0]
 	}
 	return change
 }
@@ -132,7 +132,7 @@ func alignTokens(before, after []sourceToken) []tokenChange {
 		switch part.Type {
 		case diffmatchpatch.DiffEqual:
 			if pending.changed() {
-				changes = append(changes, pending.withNextLine(after))
+				changes = append(changes, pending.withNextToken(after))
 			}
 			pending = tokenChange{}
 			before, after = before[n:], after[n:]
@@ -143,7 +143,7 @@ func alignTokens(before, after []sourceToken) []tokenChange {
 		}
 	}
 	if pending.changed() {
-		changes = append(changes, pending.withNextLine(after))
+		changes = append(changes, pending.withNextToken(after))
 	}
 	return changes
 }
@@ -161,7 +161,7 @@ func syntaxEdits(path string, before, after []byte) ([]sourceEdit, []Refactoring
 	var edits []sourceEdit
 	var findings []Refactoring
 	context := new(syntaxContext{path: path, before: before, after: after})
-	matchers := [...]syntaxMatcher{quoteEdit, selfAssignmentEdit, blankBindingEdit}
+	matchers := [...]syntaxMatcher{quoteEdit, selfAssignmentEdit, blankBindingEdit, compositeTypeEdit}
 	for _, change := range alignTokens(scanSource(path, before), scanSource(path, after)) {
 		for _, match := range matchers {
 			edit, finding, ok := match(context, change)

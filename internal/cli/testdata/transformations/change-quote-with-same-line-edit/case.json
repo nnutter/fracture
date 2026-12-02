@@ -1,0 +1,15 @@
+{
+  "origin": "gopls codeaction -exec -w -kind=refactor.rewrite.changeQuote sample.go:#52-#64, then manually change the integer return value.",
+  "role": "standalone",
+  "findings": [
+    {
+      "kind": "change-quote",
+      "file": "sample.go",
+      "line": 3,
+      "description": "change quote"
+    }
+  ],
+  "remaining": [
+    "sample.go"
+  ]
+}

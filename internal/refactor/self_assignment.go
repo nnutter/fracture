@@ -24,7 +24,7 @@ func selfAssignmentEdit(c *syntaxContext, change tokenChange) (sourceEdit, synta
 	if !hasLocalSelfAssignment(c, start) {
 		return sourceEdit{}, syntaxRewrite{}, false
 	}
-	finding := syntaxRewrite{c.path, change.nextAfterLine, KindDeleteSelfAssignment, "delete self assignment"}
+	finding := syntaxRewrite{c.path, change.nextAfter.line, KindDeleteSelfAssignment, "delete self assignment"}
 	return sourceEdit{start: lineStart, end: newline + 1}, finding, true
 }
 

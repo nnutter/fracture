@@ -1,12 +1,11 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix '-title=Remove '\"'\"'point'\"'\"'' 'sample.go:#0-#79'",
-  "difficulty": "1 (local syntax rewrite from simplifycompositelit)",
   "findings": [
     {
       "kind": "simplifycompositelit",
       "file": "sample.go",
       "line": 5,
-      "description": "analyzer simplifycompositelit"
+      "description": "omit redundant composite literal type"
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 Use fracture to find and split out Go refactors mixed with other edits before sending a change for review.
 
-Fracture currently recognizes local variable renames with unambiguous bindings.
+Fracture recognizes unambiguous local variable renames and selected syntax rewrites, including quote conversions, removal of self-assignments and blank bindings, and omission of redundant composite literal types.
 It uses go-git to inspect Git repositories, including linked worktrees.
 
 ## Quick start

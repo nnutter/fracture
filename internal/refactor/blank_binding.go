@@ -18,7 +18,7 @@ func blankBindingEdit(c *syntaxContext, change tokenChange) (sourceEdit, syntaxR
 		if kind == "" {
 			continue
 		}
-		finding := syntaxRewrite{c.path, change.nextAfterLine, kind, description}
+		finding := syntaxRewrite{c.path, change.nextAfter.line, kind, description}
 		return sourceEdit{start: comma.offset, end: blank.offset + 1}, finding, true
 	}
 	return sourceEdit{}, syntaxRewrite{}, false
