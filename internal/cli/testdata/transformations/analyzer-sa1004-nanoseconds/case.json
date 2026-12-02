@@ -1,6 +1,5 @@
 {
   "origin": "gopls quickfix at sample.go:#0-#62 (Explicitly use nanoseconds). Settings {'analyses': {'SA1004': True}}.",
-  "difficulty": "2 (typed rewrite from SA1004)",
   "findings": [
     {
       "kind": "analyzer-sa1004-nanoseconds",

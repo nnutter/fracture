@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain a duration value when making units explicit",
+			before:       "import \"time\"; func f() { time.Sleep(5) }",
+			after:        "import \"time\"; func f() { time.Sleep(7 * time.Nanosecond) }",
+			intermediate: "import \"time\"; func f() { time.Sleep(5 * time.Nanosecond) }",
+			kind:         "analyzer-sa1004-nanoseconds",
+		},
+		{
 			name:         "retain edits to the input and body of a string range",
 			before:       "import \"strings\"; func f(s, t string) { for _, word := range strings.Fields(s) { println(word, 1) } }",
 			after:        "import \"strings\"; func f(s, t string) { for word := range strings.FieldsSeq(t) { println(word, 2) } }",
