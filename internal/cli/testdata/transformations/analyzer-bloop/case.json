@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=b.Loop 'sample_test.go:#0-#111'",
-  "difficulty": "2 (typed rewrite from bloop)",
   "findings": [
     {
       "kind": "bloop",
