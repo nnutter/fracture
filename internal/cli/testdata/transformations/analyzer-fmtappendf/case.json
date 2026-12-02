@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix '-title=Appendf|append' 'sample.go:#0-#95'",
-  "difficulty": "2 (typed rewrite from fmtappendf)",
   "findings": [
     {
       "kind": "fmtappendf",

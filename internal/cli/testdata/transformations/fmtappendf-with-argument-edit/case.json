@@ -1,0 +1,13 @@
+{
+  "origin": "Apply the fmtappendf quick fix, then change its format and argument on the same line.",
+  "role": "standalone",
+  "findings": [
+    {
+      "kind": "fmtappendf",
+      "file": "sample.go",
+      "line": 5,
+      "description": "analyzer fmtappendf"
+    }
+  ],
+  "remaining": ["sample.go"]
+}
