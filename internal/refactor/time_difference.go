@@ -5,7 +5,7 @@ import (
 	"go/types"
 )
 
-func timeSince(c *syntaxContext, before, after ast.Expr) (sourceRewrite, bool) {
+func simplifyTimeDifference(c *syntaxContext, before, after ast.Expr) (sourceRewrite, bool) {
 	sub := unaryCall(before)
 	target := unaryCall(after)
 	if sub == nil {
@@ -21,17 +21,35 @@ func timeSince(c *syntaxContext, before, after ast.Expr) (sourceRewrite, bool) {
 	if selector.Sel.Name != "Sub" {
 		return sourceRewrite{}, false
 	}
-	arg := sub.Args[0]
-	if _, ok := arg.(*ast.Ident); !ok {
-		// Since reads the clock after evaluating its operand.
+	function, ok := target.Fun.(*ast.SelectorExpr)
+	if !ok {
 		return sourceRewrite{}, false
 	}
-	if !matchesTimeDifference(c, selector.X, arg, target, "Since") {
+	return replayTimeDifference(c, sub, target, selector.X, function.Sel.Name)
+}
+
+func replayTimeDifference(c *syntaxContext, sub, target *ast.CallExpr, receiver ast.Expr, name string) (sourceRewrite, bool) {
+	var kind Kind
+	clock, operand := receiver, sub.Args[0]
+	switch name {
+	case "Since":
+		if _, ok := ast.Unparen(operand).(*ast.Ident); !ok {
+			// Since reads the clock after evaluating its operand.
+			return sourceRewrite{}, false
+		}
+		kind = "analyzer-s1012"
+	case "Until":
+		clock, operand = operand, clock
+		kind = "analyzer-s1024"
+	default:
+		return sourceRewrite{}, false
+	}
+	if !matchesTimeDifference(c, clock, operand, target, name) {
 		return sourceRewrite{}, false
 	}
 	line := posLine(c.afterPositions, target.Pos())
-	finding := syntaxRewrite{c.path, line, "analyzer-s1012", "Replace with call to time.Since"}
-	return replaceAroundOperand(c, sub, arg, target, target.Args[0], finding)
+	finding := syntaxRewrite{c.path, line, kind, "Replace with call to time." + name}
+	return replaceAroundOperand(c, sub, operand, target, target.Args[0], finding)
 }
 
 func unaryCall(expr ast.Expr) *ast.CallExpr {
