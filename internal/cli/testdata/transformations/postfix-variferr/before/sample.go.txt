@@ -1,0 +1,5 @@
+package sample
+
+func Edit(err error) error {
+	err.vari
+}

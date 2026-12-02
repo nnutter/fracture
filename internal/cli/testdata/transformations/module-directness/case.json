@@ -1,0 +1,7 @@
+{
+  "origin": "gopls quickfix across go.mod for the dependency marked indirect despite its direct Go import.",
+  "remaining": [
+    "go.mod"
+  ],
+  "standalone": true
+}

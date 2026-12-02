@@ -1,12 +1,6 @@
 {
   "origin": "gopls codeaction -exec -w -kind=source.organizeImports 'sample.go:#47'",
-  "difficulty": "1 (local syntax)",
-  "findings": [
-    {
-      "kind": "organize-imports",
-      "file": "sample.go",
-      "line": 3,
-      "description": "organize imports"
-    }
+  "remaining": [
+    "sample.go"
   ]
 }

@@ -1,0 +1,7 @@
+package sample
+
+import "slices"
+
+func Edit(items []int) {
+	slices.Reverse(items)
+}

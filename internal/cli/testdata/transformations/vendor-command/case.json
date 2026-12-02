@@ -1,0 +1,8 @@
+{
+  "origin": "gopls gopls.vendor for go.mod with workspace arguments {'URI': 'URI'}.",
+  "remaining": [
+    "vendor/example.com/label/label.go",
+    "vendor/modules.txt"
+  ],
+  "standalone": true
+}

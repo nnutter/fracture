@@ -1,0 +1,6 @@
+{
+  "origin": "gopls textDocument/completion at sample.go:4:10, with experimentalPostfixCompletions and snippets enabled. Select sort! and expand the default placeholders. Fill the cursor placeholder with 'return items[i] < items[j]'.",
+  "remaining": [
+    "sample.go"
+  ]
+}

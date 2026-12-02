@@ -5,8 +5,8 @@
     {
       "kind": "inlay-composite-keys",
       "file": "sample.go",
-      "line": 1,
-      "description": "inlay composite keys"
+      "line": 5,
+      "description": "Add keys to the point literal"
     }
   ]
 }

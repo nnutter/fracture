@@ -1,0 +1,5 @@
+package a
+
+import "rsc.io/quote"
+
+var Label = quote.Hello()

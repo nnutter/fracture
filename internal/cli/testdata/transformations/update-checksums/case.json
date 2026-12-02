@@ -1,0 +1,8 @@
+{
+  "origin": "gopls gopls.update_go_sum for go.mod with workspace arguments {'URIs': ['URI']}.",
+  "remaining": [
+    "go.mod",
+    "go.sum"
+  ],
+  "standalone": true
+}

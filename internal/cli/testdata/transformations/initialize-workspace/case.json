@@ -1,0 +1,7 @@
+{
+  "origin": "gopls gopls.run_go_work_command for go.mod with workspace arguments {'ViewID': 'view', 'InitFirst': True, 'Args': ['use', '-r', '.']}.",
+  "remaining": [
+    "go.work"
+  ],
+  "standalone": true
+}

@@ -1,0 +1,9 @@
+package sample
+
+import "sort"
+
+func Edit(items []int) {
+	sort.Slice(items, func(i, j int) bool {
+	return items[i] < items[j]
+})
+}

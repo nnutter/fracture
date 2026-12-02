@@ -1,0 +1,7 @@
+{
+  "origin": "gopls gopls.go_get_package for sample.go with workspace arguments {'URI': 'URI', 'Pkg': 'example.com/label', 'AddRequire': True}.",
+  "remaining": [
+    "go.mod"
+  ],
+  "standalone": true
+}

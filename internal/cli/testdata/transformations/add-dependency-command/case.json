@@ -1,0 +1,7 @@
+{
+  "origin": "gopls gopls.add_dependency for go.mod with workspace arguments {'URI': 'URI', 'GoCmdArgs': ['example.com/label@v0.0.0'], 'AddRequire': True}.",
+  "remaining": [
+    "go.mod"
+  ],
+  "standalone": true
+}

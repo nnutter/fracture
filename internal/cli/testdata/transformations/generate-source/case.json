@@ -1,0 +1,7 @@
+{
+  "origin": "gopls gopls.generate for sample.go with workspace arguments {'Dir': 'ROOT', 'Recursive': False}.",
+  "remaining": [
+    "label_gen.go"
+  ],
+  "standalone": true
+}

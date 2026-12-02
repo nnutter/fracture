@@ -1,0 +1,8 @@
+package sample
+
+func Edit(items map[int]string) {
+	for k := range items {
+	delete(items, k)
+}
+
+}

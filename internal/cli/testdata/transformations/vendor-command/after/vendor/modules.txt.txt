@@ -1,0 +1,4 @@
+# example.com/label v0.0.0 => ./dependency
+## explicit; go 1.27
+example.com/label
+# example.com/label => ./dependency

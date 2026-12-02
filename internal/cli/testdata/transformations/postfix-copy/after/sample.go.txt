@@ -1,0 +1,7 @@
+package sample
+
+func Edit(items []int) {
+	itemsCopy := make([]int, len(items))
+copy(itemsCopy, items)
+
+}

@@ -50,7 +50,7 @@ func TestCheckTransformations(t *testing.T) {
 	entries, err := fs.ReadDir(fixtures, ".")
 	require.NoError(t, err)
 
-	var transformations []transformationFixture
+	var transformations, standalone []transformationFixture
 	var other transformationFixture
 	for _, entry := range entries {
 		if !entry.IsDir() {
@@ -65,9 +65,7 @@ func TestCheckTransformations(t *testing.T) {
 		case fixture.name == "behavior-change":
 			other = fixture
 		case fixture.Standalone:
-			t.Run(fixture.name, func(t *testing.T) {
-				checkTransformationFixtures(t, fixtures, module, fixture)
-			})
+			standalone = append(standalone, fixture)
 		default:
 			transformations = append(transformations, fixture)
 		}
@@ -77,6 +75,14 @@ func TestCheckTransformations(t *testing.T) {
 	t.Run(other.name, func(t *testing.T) {
 		checkTransformationFixtures(t, fixtures, module, other)
 	})
+	for _, fixture := range standalone {
+		t.Run(fixture.name, func(t *testing.T) {
+			checkTransformationFixtures(t, fixtures, module, fixture)
+		})
+		t.Run("with-other/"+fixture.name, func(t *testing.T) {
+			checkTransformationFixtures(t, fixtures, module, fixture, other)
+		})
+	}
 	for _, experiment := range transformationCases(transformations) {
 		t.Run(experiment.name, func(t *testing.T) {
 			checkTransformationFixtures(t, fixtures, module, experiment.parts...)
@@ -148,7 +154,9 @@ func composeTransformations(t *testing.T, fixtures fs.FS, parts []transformation
 	for i, part := range parts {
 		var prefix string
 		if len(parts) > 1 {
-			prefix = string(rune('a' + i))
+			if !part.Standalone {
+				prefix = "fixture_" + string(rune('a'+i))
+			}
 		}
 		readTransformationTree(t, fixtures, part.name, "before", prefix, before)
 		readTransformationTree(t, fixtures, part.name, "after", prefix, after)
@@ -173,7 +181,9 @@ func composeTransformations(t *testing.T, fixtures fs.FS, parts []transformation
 func installTransformationTrees(t *testing.T, module []byte, before, after map[string]string) string {
 	t.Helper()
 	repo, dir := newRepo(t)
-	write(t, repo, "go.mod", string(module))
+	if _, hasWorkspace := before["go.work"]; !hasWorkspace {
+		write(t, repo, "go.mod", string(module))
+	}
 	for file, content := range before {
 		write(t, repo, file, content)
 	}

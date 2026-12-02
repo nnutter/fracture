@@ -1,0 +1,6 @@
+{
+  "origin": "gopls textDocument/completion at sample.go:4:16, with experimentalPostfixCompletions and snippets enabled. Select join! and expand the default placeholders. Fill the cursor placeholder with ','.",
+  "remaining": [
+    "sample.go"
+  ]
+}

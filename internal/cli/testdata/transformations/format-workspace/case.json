@@ -1,5 +1,5 @@
 {
-  "origin": "gopls textDocument/formatting for go.work with workspace arguments None.",
+  "origin": "gopls textDocument/formatting for go.work.",
   "remaining": [
     "go.work"
   ],

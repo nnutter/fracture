@@ -1,0 +1,7 @@
+{
+  "origin": "gopls textDocument/inlayHint across a/go.mod, then apply the selected-version hint.",
+  "remaining": [
+    "a/go.mod"
+  ],
+  "standalone": true
+}

@@ -1,0 +1,12 @@
+package main
+
+import "os"
+
+func main() {
+	if err := os.WriteFile("label_gen.go", []byte(`package sample
+
+const Label = "generated"
+`), 0644); err != nil {
+		panic(err)
+	}
+}

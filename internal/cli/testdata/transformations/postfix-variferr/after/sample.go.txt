@@ -1,0 +1,9 @@
+package sample
+
+func Edit(err error) error {
+	err2 := err
+if err2 != nil {
+	return err2
+}
+
+}

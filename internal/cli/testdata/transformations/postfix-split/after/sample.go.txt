@@ -1,0 +1,7 @@
+package sample
+
+import "strings"
+
+func Edit(text string) []string {
+	return strings.Split(text, ",")
+}

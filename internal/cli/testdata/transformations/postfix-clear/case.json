@@ -1,0 +1,6 @@
+{
+  "origin": "gopls textDocument/completion at sample.go:4:10, with experimentalPostfixCompletions and snippets enabled. Select clear! and expand the default placeholders.",
+  "remaining": [
+    "sample.go"
+  ]
+}

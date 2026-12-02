@@ -1,0 +1,5 @@
+package sample
+
+func Edit(text string) []byte {
+	return text.tob
+}
