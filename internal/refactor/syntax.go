@@ -1,6 +1,7 @@
 package refactor
 
 import (
+	"bytes"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -61,6 +62,11 @@ func (c *syntaxContext) parseAfter() bool {
 		c.afterFile, c.afterPositions, _ = parseGoFile(c.path, c.after)
 	}
 	return c.afterFile != nil
+}
+
+func (c *syntaxContext) sameExpression(before, after ast.Expr) bool {
+	return bytes.Equal(c.before[c.offset(before.Pos()):c.offset(before.End())],
+		c.after[c.afterOffset(after.Pos()):c.afterOffset(after.End())])
 }
 
 func (c *syntaxContext) usesGoVersion(minimum string) bool {

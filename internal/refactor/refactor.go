@@ -12,6 +12,7 @@ const (
 	KindRenameVariable           Kind = "rename-variable"
 	KindChangeQuote              Kind = "change-quote"
 	KindDeMorgan                 Kind = "analyzer-qf1001"
+	KindSwapComparisonOperands   Kind = "analyzer-st1017"
 	KindSimplifyBoolComparison   Kind = "analyzer-s1002"
 	KindSimplifySlice            Kind = "simplifyslice"
 	KindUseAny                   Kind = "any"

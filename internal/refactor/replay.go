@@ -51,6 +51,16 @@ type sourceEdit struct {
 	replacement string
 }
 
+func (e sourceEdit) overlaps(other sourceEdit) bool {
+	if e.start == other.start {
+		return true
+	}
+	if e.start < other.start {
+		return other.start < e.end
+	}
+	return e.start < other.end
+}
+
 type sourceToken struct {
 	kind   token.Token
 	text   string
@@ -119,15 +129,20 @@ func (change tokenChange) withNextToken(after []sourceToken) tokenChange {
 	return change
 }
 
-func alignTokens(before, after []sourceToken) []tokenChange {
+type alignedToken struct {
+	before, after int
+}
+
+func alignTokens(before, after []sourceToken) ([]tokenChange, []alignedToken) {
 	if len(before)+len(after) > unicode.MaxRune-0x820 {
-		return nil
+		return nil, nil
 	}
 	ids := make(map[tokenKey]rune)
 	left, next := tokenIDs(before, ids, 0x20)
 	right, _ := tokenIDs(after, ids, next)
 	diff := diffmatchpatch.New().DiffMainRunes(left, right, false)
 	var changes []tokenChange
+	var aligned []alignedToken
 	var pending tokenChange
 	for _, part := range diff {
 		n := utf8.RuneCountInString(part.Text)
@@ -135,6 +150,9 @@ func alignTokens(before, after []sourceToken) []tokenChange {
 		case diffmatchpatch.DiffEqual:
 			if pending.changed() {
 				changes = append(changes, pending.withNextToken(after))
+			}
+			for i := range n {
+				aligned = append(aligned, alignedToken{before[i].offset, after[i].offset})
 			}
 			pending = tokenChange{prevBefore: before[n-1], prevAfter: after[n-1]}
 			before, after = before[n:], after[n:]
@@ -147,7 +165,7 @@ func alignTokens(before, after []sourceToken) []tokenChange {
 	if pending.changed() {
 		changes = append(changes, pending.withNextToken(after))
 	}
-	return changes
+	return changes, aligned
 }
 
 func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
@@ -171,7 +189,8 @@ func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
 		deMorganEdit, boolComparisonEdit, sliceHighEdit, quoteEdit, anyEdit,
 		redundantAssignmentEdit, blankBindingEdit, compositeTypeEdit, legacyBuildTagEdit,
 	}
-	for _, change := range alignTokens(scanSource(path, before), scanSource(path, after)) {
+	changes, aligned := alignTokens(scanSource(path, before), scanSource(path, after))
+	for _, change := range changes {
 		for _, match := range matchers {
 			edit, finding, ok := match(context, change)
 			if ok {
@@ -181,7 +200,25 @@ func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
 			}
 		}
 	}
+	for _, swap := range comparisonSwaps(context, aligned) {
+		edits, findings = addRewrite(edits, findings, swap)
+	}
 	return edits, findings
+}
+
+type sourceRewrite struct {
+	edits   []sourceEdit
+	finding syntaxRewrite
+}
+
+// Add a rewrite only if all of its edits can be replayed together.
+func addRewrite(edits []sourceEdit, findings []Refactoring, rewrite sourceRewrite) ([]sourceEdit, []Refactoring) {
+	for _, candidate := range rewrite.edits {
+		if slices.ContainsFunc(edits, candidate.overlaps) {
+			return edits, findings
+		}
+	}
+	return append(edits, rewrite.edits...), append(findings, rewrite.finding)
 }
 
 func quoteEdit(c *syntaxContext, change tokenChange) (sourceEdit, syntaxRewrite, bool) {
