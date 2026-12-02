@@ -65,6 +65,15 @@ func TestDetectNoRenameOnTypeChange(t *testing.T) {
 	require.Empty(t, got)
 }
 
+func TestDetectNoRenameWithMultipleEditedInitializers(t *testing.T) {
+	t.Parallel()
+	before := []byte("package p\nfunc f() int { x := 1; y := 2; return x + 10*y }\n")
+	after := []byte("package p\nfunc f() int { a := 3; b := 4; return b + 10*a }\n")
+	got, err := Detect("a.go", before, after)
+	require.NoError(t, err)
+	require.Empty(t, got)
+}
+
 func TestDetectRenameMixedWithOtherEdits(t *testing.T) {
 	t.Parallel()
 	before := []byte(`package p

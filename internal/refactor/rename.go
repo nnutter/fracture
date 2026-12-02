@@ -11,8 +11,8 @@ import (
 //
 // A rename is a before-name absent after paired with an after-name absent
 // before where both definitions share kind, scope depth, use count, and
-// initializer/type shape. Matching is intentionally local so renames are
-// still found when mixed with other edits.
+// initializer/type shape. For a single candidate pair at the same declaration
+// order, the initializer may differ in literal values.
 //
 //constable:nonmutating
 func detectRenames(
@@ -50,6 +50,7 @@ func detectRenamesInFunc(
 
 	removed := absentVariableDefinitions(beforeSingles, afterSingles)
 	added := absentVariableDefinitions(afterSingles, beforeSingles)
+	allowLiteralEdit := max(len(removed), len(added)) == 1
 	used := make(map[*varDef]bool, len(added))
 	var out []Refactoring
 	for _, r := range removed {
@@ -57,7 +58,7 @@ func detectRenamesInFunc(
 			if used[a] {
 				continue
 			}
-			if !renameCompatible(r, a) {
+			if !renameCompatible(r, a, allowLiteralEdit) {
 				continue
 			}
 			used[a] = true
@@ -112,7 +113,7 @@ func absentVariableDefinitions(defs, other map[string]*varDef) []*varDef {
 // the function to be identical, so renames mixed with other edits match.
 //
 //constable:nonmutating
-func renameCompatible(before, after *varDef) bool {
+func renameCompatible(before, after *varDef, allowLiteralEdit bool) bool {
 	if before.kind != after.kind {
 		return false
 	}
@@ -122,11 +123,23 @@ func renameCompatible(before, after *varDef) bool {
 	if before.useCount != after.useCount {
 		return false
 	}
-	if before.initHash != after.initHash {
-		return false
-	}
 	if before.typeHash != after.typeHash {
 		return false
 	}
-	return true
+	if before.initHash == after.initHash {
+		return true
+	}
+	if !allowLiteralEdit {
+		return false
+	}
+	if before.order != after.order {
+		return false
+	}
+	if !before.scalar {
+		return false
+	}
+	if !after.scalar {
+		return false
+	}
+	return initializerShape(before.initExpr) == initializerShape(after.initExpr)
 }

@@ -11,6 +11,5 @@
   ],
   "remaining": [
     "sample.go"
-  ],
-  "difficulty": "2 (rename shares its declaration with a behavior change)"
+  ]
 }

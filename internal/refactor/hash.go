@@ -13,8 +13,9 @@ import (
 type identNormalizer func(string) string
 
 type hasher struct {
-	h    hash.Hash64
-	norm identNormalizer
+	h                   hash.Hash64
+	norm                identNormalizer
+	ignoreLiteralValues bool
 }
 
 //constable:nonmutating
@@ -267,7 +268,9 @@ func (h *hasher) hashPrimaryExpr(e ast.Expr) bool {
 	case *ast.BasicLit:
 		h.write("BasicLit")
 		h.write(t.Kind.String())
-		h.write(t.Value)
+		if !h.ignoreLiteralValues {
+			h.write(t.Value)
+		}
 	case *ast.FuncLit:
 		h.write("FuncLit")
 		h.hashFuncType(t.Type)
@@ -448,6 +451,14 @@ func (h *hasher) write(s string) {
 func hashExprOf(e ast.Expr, norm identNormalizer) uint64 {
 	h := newHasher(norm)
 	h.hashExpr(e)
+	return h.h.Sum64()
+}
+
+//constable:nonmutating
+func initializerShape(expr ast.Expr) uint64 {
+	h := newHasher(nil)
+	h.ignoreLiteralValues = true
+	h.hashExpr(expr)
 	return h.h.Sum64()
 }
 
