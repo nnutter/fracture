@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=maps.Copy 'sample.go:#0-#105'",
-  "difficulty": "2 (typed rewrite from mapsloop)",
   "findings": [
     {
       "kind": "mapsloop",

@@ -28,7 +28,7 @@ func simplifyAppendClone(c *syntaxContext, before, after ast.Expr) (sourceRewrit
 	if !ok {
 		return sourceRewrite{}, false
 	}
-	return withRequiredImport(c, rewrite, "slices")
+	return withRequiredImport(c, rewrite, "slices", target, call.Pos())
 }
 
 func isAppendToNilSlice(c *syntaxContext, call *ast.CallExpr) bool {
