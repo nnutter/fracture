@@ -1,0 +1,13 @@
+{
+  "origin": "Synthetic composition of the plusbuild quick fix with a new header comment",
+  "role": "standalone",
+  "findings": [
+    {
+      "kind": "plusbuild",
+      "file": "sample.go",
+      "line": 4,
+      "description": "analyzer plusbuild"
+    }
+  ],
+  "remaining": ["sample.go"]
+}

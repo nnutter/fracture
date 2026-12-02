@@ -12,6 +12,7 @@ const (
 	KindRenameVariable           Kind = "rename-variable"
 	KindChangeQuote              Kind = "change-quote"
 	KindUseAny                   Kind = "any"
+	KindRemoveLegacyBuildTag     Kind = "plusbuild"
 	KindDeleteSelfAssignment     Kind = "delete-self-assignment"
 	KindRemoveRangeVariableCopy  Kind = "forvar"
 	KindSimplifyRange            Kind = "simplifyrange"

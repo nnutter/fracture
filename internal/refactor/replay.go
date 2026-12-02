@@ -103,6 +103,8 @@ func tokenIDs(tokens []sourceToken, ids map[tokenKey]rune, next rune) ([]rune, r
 
 type tokenChange struct {
 	before, after []sourceToken
+	prevBefore    sourceToken
+	prevAfter     sourceToken
 	nextAfter     sourceToken
 }
 
@@ -134,7 +136,7 @@ func alignTokens(before, after []sourceToken) []tokenChange {
 			if pending.changed() {
 				changes = append(changes, pending.withNextToken(after))
 			}
-			pending = tokenChange{}
+			pending = tokenChange{prevBefore: before[n-1], prevAfter: after[n-1]}
 			before, after = before[n:], after[n:]
 		case diffmatchpatch.DiffDelete:
 			pending.before, before = before[:n], before[n:]
@@ -161,7 +163,7 @@ func syntaxEdits(path string, before, after []byte, moduleGoVersion string) ([]s
 	var edits []sourceEdit
 	var findings []Refactoring
 	context := new(syntaxContext{path: path, before: before, after: after, moduleGoVersion: moduleGoVersion})
-	matchers := [...]syntaxMatcher{quoteEdit, anyEdit, redundantAssignmentEdit, blankBindingEdit, compositeTypeEdit}
+	matchers := [...]syntaxMatcher{quoteEdit, anyEdit, redundantAssignmentEdit, blankBindingEdit, compositeTypeEdit, legacyBuildTagEdit}
 	for _, change := range alignTokens(scanSource(path, before), scanSource(path, after)) {
 		for _, match := range matchers {
 			edit, finding, ok := match(context, change)

@@ -1,0 +1,6 @@
+// Build this package on Linux.
+
+//go:build linux && amd64
+
+
+package sample
