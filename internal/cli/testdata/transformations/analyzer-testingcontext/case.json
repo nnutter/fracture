@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=t.Context 'sample_test.go:#0-#162'",
-  "difficulty": "2 (typed rewrite from testingcontext)",
   "findings": [
     {
       "kind": "testingcontext",
