@@ -235,6 +235,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 		unusedParameters,
 		reorderedParameters,
 		qualifiedDotImports,
+		renamedImportAliases,
 		stringBuilders,
 		testingContexts,
 		waitGroupLaunches,

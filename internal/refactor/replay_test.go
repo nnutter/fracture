@@ -234,6 +234,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			kind:         refactor.KindExtractVariable,
 		},
 		{
+			name:         "remove an import alias amid a same-line argument edit",
+			before:       "import old \"fmt\"; var value = old.Sprint(1); func f(old int) int { return old }",
+			after:        "import \"fmt\"; var value = fmt.Sprint(2); func f(old int) int { return old }",
+			intermediate: "import \"fmt\"; var value = fmt.Sprint(1); func f(old int) int { return old }",
+			kind:         "rename-import-alias",
+		},
+		{
 			name:         "rename a function amid edits to its body and caller",
 			before:       "func twice(n int) int { return n * 2 }; var value = twice(1)",
 			after:        "func double(n int) int { return n * 3 }; var value = double(2)",

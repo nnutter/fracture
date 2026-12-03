@@ -1,6 +1,5 @@
 {
   "origin": "gopls textDocument/rename at sample.go:3:8 to fmt.",
-  "difficulty": "2 (import and selector references)",
   "findings": [
     {
       "kind": "rename-import-alias",

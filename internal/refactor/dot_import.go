@@ -52,16 +52,19 @@ func namedImport(c *syntaxContext, path string) (*ast.ImportSpec, string) {
 		case actual != path:
 			continue
 		}
-		info := &c.targetBindings().info
-		object := info.Implicits[spec]
-		if spec.Name != nil {
-			object = info.Defs[spec.Name]
-		}
+		object := importBinding(c.targetBindings(), spec)
 		if object != nil && isOrdinaryQualifier(object.Name()) {
 			return spec, object.Name()
 		}
 	}
 	return nil, ""
+}
+
+func importBinding(bindings *localBindings, spec *ast.ImportSpec) types.Object {
+	if spec.Name == nil {
+		return bindings.info.Implicits[spec]
+	}
+	return bindings.info.Defs[spec.Name]
 }
 
 func isOrdinaryQualifier(name string) bool {
