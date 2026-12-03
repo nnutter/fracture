@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain the writer and format arguments when converting to Fprintf",
+			before:       "import (\"fmt\"; \"io\"); func f(a, b io.Writer) { a.Write([]byte(fmt.Sprintf(\"n=%d\", 1))) }",
+			after:        "import (\"fmt\"; \"io\"); func f(a, b io.Writer) { fmt.Fprintf(b, \"m=%d\", 2) }",
+			intermediate: "import (\"fmt\"; \"io\"); func f(a, b io.Writer) { fmt.Fprintf(a, \"n=%d\", 1) }",
+			kind:         "analyzer-qf1012",
+		},
+		{
 			name:         "retain changed receiver and member when removing an embedded selector",
 			before:       "type point struct { X, Y int }; type shape struct { point }; func f(a, b shape) int { return a.point.X }",
 			after:        "type point struct { X, Y int }; type shape struct { point }; func f(a, b shape) int { return b.Y }",
