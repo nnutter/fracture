@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=refactor.extract.method 'sample.go:#90-#127'",
-  "difficulty": "2 (receiver and data flow)",
   "findings": [
     {
       "kind": "extract-method",

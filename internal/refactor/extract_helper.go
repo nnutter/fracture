@@ -35,9 +35,11 @@ func extractedHelpers(c *syntaxContext, _ []alignedToken) []sourceRewrite {
 
 func extractHelper(c *syntaxContext, base, caller, helper *ast.FuncDecl) (sourceRewrite, bool) {
 	switch {
-	case base.Recv != nil:
+	case !sameHelperReceiver(c, base.Recv, caller.Recv):
 		return sourceRewrite{}, false
-	case helper.Recv != nil:
+	case !sameHelperReceiver(c, base.Recv, helper.Recv):
+		return sourceRewrite{}, false
+	case !sameHelperSignature(c, base.Type, caller.Type):
 		return sourceRewrite{}, false
 	case helper.Doc != nil:
 		return sourceRewrite{}, false
@@ -51,6 +53,16 @@ func extractHelper(c *syntaxContext, base, caller, helper *ast.FuncDecl) (source
 		return sourceRewrite{}, false
 	}
 	return replayExtractedHelper(c, base, caller, helper)
+}
+
+func sameHelperReceiver(c *syntaxContext, base, after *ast.FieldList) bool {
+	switch {
+	case base == nil:
+		return after == nil
+	case after == nil:
+		return false
+	}
+	return c.sameNode(base, after)
 }
 
 func sameHelperSignature(c *syntaxContext, base, helper *ast.FuncType) bool {
@@ -93,8 +105,7 @@ func forwardsToHelper(bindings *localBindings, caller, helper *ast.FuncDecl) boo
 	if call == nil {
 		return false
 	}
-	callee := bindings.info.Defs[helper.Name]
-	if callee == nil || !identifierUses(bindings, call.Fun, callee) {
+	if !callsExtractedHelper(bindings, call, caller, helper) {
 		return false
 	}
 	fn, ok := bindings.info.Defs[caller.Name].(*types.Func)
@@ -108,6 +119,33 @@ func forwardsToHelper(bindings *localBindings, caller, helper *ast.FuncDecl) boo
 		}
 	}
 	return true
+}
+
+func callsExtractedHelper(bindings *localBindings, call *ast.CallExpr, caller, helper *ast.FuncDecl) bool {
+	callee := bindings.info.Defs[helper.Name]
+	if callee == nil {
+		return false
+	}
+	if caller.Recv == nil {
+		return identifierUses(bindings, call.Fun, callee)
+	}
+	selector, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	return passesMethodReceiver(bindings, caller, selector, callee)
+}
+
+func passesMethodReceiver(bindings *localBindings, caller *ast.FuncDecl, selector *ast.SelectorExpr, callee types.Object) bool {
+	selection := bindings.info.Selections[selector]
+	switch {
+	case selection == nil:
+		return false
+	case selection.Obj() != callee:
+		return false
+	}
+	function, ok := bindings.info.Defs[caller.Name].(*types.Func)
+	return ok && identifierUses(bindings, selector.X, function.Signature().Recv())
 }
 
 func forwardedCall(bindings *localBindings, body *ast.BlockStmt) *ast.CallExpr {
@@ -149,7 +187,11 @@ func replayExtractedHelper(c *syntaxContext, base, caller, helper *ast.FuncDecl)
 		return sourceRewrite{}, false
 	}
 	start, end := c.offset(base.Body.Pos()), c.offset(base.End())
-	finding := syntaxRewrite{c.path, posLine(c.afterPositions, helper.Pos()), KindExtractFunction, "extract function"}
+	kind, description := KindExtractFunction, "extract function"
+	if helper.Recv != nil {
+		kind, description = "extract-method", "extract method"
+	}
+	finding := syntaxRewrite{c.path, posLine(c.afterPositions, helper.Pos()), kind, description}
 	edits := []sourceEdit{{start, end, string(wrapper)}, {end, end, string(gap) + string(header) + string(c.before[start:end])}}
 	return sourceRewrite{edits: edits, finding: finding}, true
 }
