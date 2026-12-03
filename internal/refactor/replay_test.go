@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain edits to the receiver and low bound when omitting a slice high bound",
+			before:       "func f(s, t []int) []int { return s[1:len(s)] }",
+			after:        "func f(s, t []int) []int { return t[2:] }",
+			intermediate: "func f(s, t []int) []int { return s[1:] }",
+			kind:         "simplifyslice",
+		},
+		{
 			name:         "retain changed append operands when replaying a slice append loop",
 			before:       "func f(s, other []int) []int { var dst []int; for _, v := range s { dst = append(dst, v) }; return dst }",
 			after:        "func f(s, other []int) []int { var dst []int; other = append(other, other...); return dst }",

@@ -2,61 +2,36 @@ package refactor
 
 import (
 	"go/ast"
-	"go/token"
 	"go/types"
 )
 
-func sliceHighEdit(c *syntaxContext, change tokenChange) (sourceEdit, syntaxRewrite, bool) {
-	if !dropsSliceLength(change) {
-		return sourceEdit{}, syntaxRewrite{}, false
-	}
-	if !c.parse() {
-		return sourceEdit{}, syntaxRewrite{}, false
-	}
-	start, end := change.before[0].offset, change.before[3].offset+1
-	for node := range ast.Preorder(c.file) {
-		slice, ok := node.(*ast.SliceExpr)
-		if !ok {
-			continue
-		}
-		if !matchesHighBound(c, slice, start, end) {
-			continue
-		}
-		if !canOmitHighBound(c, slice) {
-			break
-		}
-		return sourceEdit{start: start, end: end},
-			syntaxRewrite{c.path, change.nextAfter.line, KindSimplifySlice, "analyzer simplifyslice"}, true
-	}
-	return sourceEdit{}, syntaxRewrite{}, false
-}
-
-func dropsSliceLength(change tokenChange) bool {
+func simplifySliceHigh(c *syntaxContext, before, after ast.Expr) (sourceRewrite, bool) {
+	slice, ok := before.(*ast.SliceExpr)
+	target, targetOK := after.(*ast.SliceExpr)
 	switch {
-	case len(change.before) != 4:
-		return false
-	case len(change.after) != 0:
-		return false
-	case change.prevAfter.kind != token.COLON:
-		return false
-	case change.nextAfter.kind != token.RBRACK:
-		return false
-	default:
-		return change.before[0].text == "len"
+	case !ok:
+		return sourceRewrite{}, false
+	case !targetOK:
+		return sourceRewrite{}, false
+	case slice.High == nil:
+		return sourceRewrite{}, false
+	case slice.Slice3:
+		return sourceRewrite{}, false
+	case target.High != nil:
+		return sourceRewrite{}, false
+	case target.Slice3:
+		return sourceRewrite{}, false
+	case (slice.Low == nil) != (target.Low == nil):
+		return sourceRewrite{}, false
+	case !canOmitHighBound(c, slice):
+		return sourceRewrite{}, false
 	}
-}
-
-func matchesHighBound(c *syntaxContext, slice *ast.SliceExpr, start, end int) bool {
-	if slice.High == nil {
-		return false
+	retained := []retainedSpan{retainNodes(slice.X, target.X)}
+	if slice.Low != nil {
+		retained = append(retained, retainNodes(slice.Low, target.Low))
 	}
-	if slice.Slice3 {
-		return false
-	}
-	if c.offset(slice.High.Pos()) != start {
-		return false
-	}
-	return c.offset(slice.High.End()) == end
+	finding := syntaxRewrite{c.path, posLine(c.afterPositions, after.Pos()), KindSimplifySlice, "analyzer simplifyslice"}
+	return replaceAroundSpans(c, before.Pos(), before.End(), after, retained, finding)
 }
 
 func canOmitHighBound(c *syntaxContext, slice *ast.SliceExpr) bool {

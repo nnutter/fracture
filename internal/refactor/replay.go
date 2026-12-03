@@ -203,7 +203,7 @@ func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
 		baseSiblingReference: file.BaseSiblingReference, baseImport: file.BaseImport,
 	})
 	matchers := [...]syntaxMatcher{
-		deMorganEdit, boolComparisonEdit, sliceHighEdit, quoteEdit, anyEdit,
+		deMorganEdit, boolComparisonEdit, quoteEdit, anyEdit,
 		redundantAssignmentEdit, blankBindingEdit, compositeTypeEdit, fillStructEdit, legacyBuildTagEdit, importCommentEdit,
 	}
 	changes, aligned := alignTokens(scanSource(path, before), scanSource(path, after))
