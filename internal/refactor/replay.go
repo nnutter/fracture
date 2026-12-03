@@ -245,7 +245,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 		boundTypeSwitches,
 		ifChainSwitches,
 		liftedLoopConditions,
-		integerRanges,
+		countedLoopRanges,
 		mapCopyLoops,
 		sliceLoopRewrites,
 		statementRewrites,

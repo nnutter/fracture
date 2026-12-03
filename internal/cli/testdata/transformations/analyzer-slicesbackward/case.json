@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=Backward 'sample.go:#0-#105'",
-  "difficulty": "2 (typed rewrite from slicesbackward)",
   "findings": [
     {
       "kind": "slicesbackward",

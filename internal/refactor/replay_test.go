@@ -18,6 +18,14 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain the slice and loop body when ranging backward",
+			before:       "import \"slices\"; func f(a, b []int) { for i := len(a)-1; i >= 0; i-- { println(a[i]) }; _ = slices.Clone(b) }",
+			after:        "import \"slices\"; func f(a, b []int) { for _, v := range slices.Backward(b) { println(v, 2) }; _ = slices.Clone(b) }",
+			intermediate: "import \"slices\"; func f(a, b []int) { for _, v := range slices.Backward(a) { println(v) }; _ = slices.Clone(b) }",
+			kind:         "slicesbackward",
+			goVersion:    "go1.23",
+		},
+		{
 			name:         "retain an edited boolean operand when removing two negations",
 			before:       "func f(a, b bool) bool { return !!a }",
 			after:        "func f(a, b bool) bool { return b }",
