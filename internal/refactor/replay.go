@@ -247,6 +247,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 		benchmarkLoops,
 		errorsAsType,
 		inlineReturnCalls,
+		inlineReturnVariables,
 		directMapRanges,
 		stringSequenceRanges,
 		mergedInitializers,

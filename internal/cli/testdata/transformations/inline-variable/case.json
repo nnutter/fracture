@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=refactor.inline.variable 'sample.go:#75-#82'",
-  "difficulty": "2 (scope and expression substitution)",
   "findings": [
     {
       "kind": "inline-variable",
