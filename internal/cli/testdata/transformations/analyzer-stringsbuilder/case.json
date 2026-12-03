@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=Builder 'sample.go:#0-#135'",
-  "difficulty": "2 (control flow and bindings for stringsbuilder)",
   "findings": [
     {
       "kind": "stringsbuilder",

@@ -11,7 +11,11 @@ import (
 // withRequiredImport pairs a leading import declaration with its rewrite.
 // Resolve the qualifier in the base at the call site before reusing it.
 func withRequiredImport(c *syntaxContext, rewrite sourceRewrite, path string, call *ast.CallExpr, at token.Pos) (sourceRewrite, bool) {
-	selector, ok := call.Fun.(*ast.SelectorExpr)
+	return withRequiredPackage(c, rewrite, path, call.Fun, at)
+}
+
+func withRequiredPackage(c *syntaxContext, rewrite sourceRewrite, path string, expr ast.Expr, at token.Pos) (sourceRewrite, bool) {
+	selector, ok := expr.(*ast.SelectorExpr)
 	if !ok {
 		return sourceRewrite{}, false
 	}
