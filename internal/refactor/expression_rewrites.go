@@ -38,6 +38,7 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		simplifyDoubleNegation,
 		makeNanosecondsExplicit,
 		simplifyHeaderKey,
+		useHTTPStatus,
 		simplifyPromotedSelector,
 	}
 	var rewrites []sourceRewrite
