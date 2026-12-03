@@ -18,6 +18,14 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain the changed bound of a merged max",
+			before:       "func f(n int) int { result := n; if n < 3 { result = 3 }; return result }",
+			after:        "func f(n int) int { result := max(n, 4); return result }",
+			intermediate: "func f(n int) int { result := max(n, 3); return result }",
+			kind:         "analyzer-minmax",
+			goVersion:    "go1.27",
+		},
+		{
 			name:         "retain a changed header and key when removing canonicalization",
 			before:       "import \"net/http\"; func f(a, b http.Header) string { return a.Get(http.CanonicalHeaderKey(\"Content-Type\")) }",
 			after:        "import \"net/http\"; func f(a, b http.Header) string { return b.Get(\"Accept\") }",

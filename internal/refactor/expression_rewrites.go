@@ -2,6 +2,7 @@ package refactor
 
 import (
 	"go/ast"
+	"go/token"
 	"slices"
 )
 
@@ -112,4 +113,33 @@ func replaceOperandWrapper(c *syntaxContext, start, end int, args []ast.Expr, pr
 		edits:   []sourceEdit{{start, argStart, string(prefix)}, {argEnd, end, string(suffix)}},
 		finding: finding,
 	}, true
+}
+
+// replaceAroundNodes transfers syntax between retained operands in source
+// order. Changes inside those operands stay in the remaining diff.
+func replaceAroundNodes(c *syntaxContext, start, end token.Pos, target ast.Node, operands, targetOperands []ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
+	var edits []sourceEdit
+	beforeStart, afterStart := c.offset(start), c.afterOffset(target.Pos())
+	for i, operand := range operands {
+		beforeEnd, afterEnd := c.offset(operand.Pos()), c.afterOffset(targetOperands[i].Pos())
+		edit, ok := replaceGap(c, beforeStart, beforeEnd, afterStart, afterEnd)
+		if !ok {
+			return sourceRewrite{}, false
+		}
+		edits = append(edits, edit)
+		beforeStart, afterStart = c.offset(operand.End()), c.afterOffset(targetOperands[i].End())
+	}
+	edit, ok := replaceGap(c, beforeStart, c.offset(end), afterStart, c.afterOffset(target.End()))
+	if !ok {
+		return sourceRewrite{}, false
+	}
+	return sourceRewrite{edits: append(edits, edit), finding: finding}, true
+}
+
+func replaceGap(c *syntaxContext, start, end, targetStart, targetEnd int) (sourceEdit, bool) {
+	target := c.after[targetStart:targetEnd]
+	if hasComment(c.before[start:end]) || hasComment(target) {
+		return sourceEdit{}, false
+	}
+	return sourceEdit{start, end, string(target)}, true
 }

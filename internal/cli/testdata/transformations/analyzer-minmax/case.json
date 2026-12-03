@@ -1,6 +1,5 @@
 {
   "origin": "gopls quickfix at sample.go:5:2 (Replace if/else with max). Settings {'analyses': {'minmax': True}}.",
-  "difficulty": "2 (typed rewrite from minmax)",
   "findings": [
     {
       "kind": "analyzer-minmax",

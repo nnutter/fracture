@@ -240,6 +240,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 		directMapRanges,
 		stringSequenceRanges,
 		mergedInitializers,
+		minMaxAssignments,
 		mapCopyLoops,
 		expressionRewrites,
 	} {

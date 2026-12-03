@@ -88,10 +88,10 @@ func isSliceLength(c *syntaxContext, operand, bound ast.Expr) bool {
 	if !c.isPredeclared("len", info.ObjectOf(length)) {
 		return false
 	}
-	return sameSliceBinding(info, receiver, arg)
+	return sameIdentifierBinding(info, receiver, arg)
 }
 
-func sameSliceBinding(info *types.Info, receiver, arg *ast.Ident) bool {
+func sameIdentifierBinding(info *types.Info, receiver, arg *ast.Ident) bool {
 	object := info.ObjectOf(receiver)
 	if object == nil {
 		return false
