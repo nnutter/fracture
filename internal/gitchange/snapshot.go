@@ -20,9 +20,11 @@ import (
 // Change records a changed path, with source bytes for comparable Go files.
 // Other is set when the change includes edits outside those source bytes.
 type Change struct {
-	Source  refactor.FileChange
-	Other   bool
-	AddedGo bool
+	Source           refactor.FileChange
+	Other            bool
+	AddedGo          bool
+	DeletedGo        bool
+	CanMovePackageTo func(string) bool
 }
 
 // CommitSnapshot describes all changes in commit relative to its first parent.
@@ -195,6 +197,9 @@ func snapshotChange(repo *git.Repository, path string, before, after object.Tree
 		change.Source.After, change.AddedGo = source, true
 		return change, err
 	}
+	if isRegularGoAddition(path, after.Mode, before.Mode) {
+		return readGoDeletion(repo, before, change)
+	}
 	if !isGoFile(path) || !isStagedFile(before.Mode) || !isStagedFile(after.Mode) || equalContent(before, after) {
 		return change, nil
 	}
@@ -219,6 +224,9 @@ func worktreeChange(repo *git.Repository, wt *git.Worktree, path string, before 
 		if before.Mode == filemode.Empty {
 			return Change{}, nil
 		}
+		if isRegularGoAddition(path, filemode.Empty, before.Mode) {
+			return readGoDeletion(repo, before, change)
+		}
 		return change, nil
 	}
 	if err != nil {
@@ -229,6 +237,12 @@ func worktreeChange(repo *git.Repository, wt *git.Worktree, path string, before 
 		return change, nil
 	}
 	return readWorktreeChange(repo, wt, before, mode, status, change)
+}
+
+func readGoDeletion(repo *git.Repository, before object.TreeEntry, change Change) (Change, error) {
+	source, err := readStagedBlob(repo, before.Hash)
+	change.Source.Before, change.DeletedGo = source, true
+	return change, err
 }
 
 func readWorktreeChange(repo *git.Repository, wt *git.Worktree, before object.TreeEntry, mode filemode.FileMode, status *git.FileStatus, change Change) (Change, error) {

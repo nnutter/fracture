@@ -181,3 +181,25 @@ func TestFixMovesDeclarationAndPreservesItsEdit(t *testing.T) {
 	assert.Equal(t, prefix+original, runGit(t, dir, "show", "HEAD^:"+destination))
 	assert.Equal(t, prefix+edited, runGit(t, dir, "show", "HEAD:"+destination))
 }
+
+func TestFixRenamesPackageAndPreservesClauseComment(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is required to update the branch")
+	}
+	repo, dir := newRepo(t)
+	const oldPath, newPath = "nested/sample/value.go", "nested/renamed/value.go"
+	const body = "\n\nfunc Value() int { return 2 }"
+	write(t, repo, "go.mod", "module example.com/sample\n\ngo 1.27\n")
+	write(t, repo, oldPath, "package sample // original"+body+"\n")
+	commit(t, repo, "Add sample package")
+	runGit(t, dir, "rm", "--", oldPath)
+	write(t, repo, newPath, "package renamed // edited"+body+"\n")
+	commit(t, repo, "Rename package and edit comment")
+
+	_, stderr, code := run(t, "fix", "--repo", dir)
+	require.Zero(t, code, stderr)
+	assert.Equal(t, newPath, runGit(t, dir, "ls-tree", "-r", "--name-only", "HEAD^", "nested"))
+	assert.Equal(t, "package renamed // original"+body, runGit(t, dir, "show", "HEAD^:"+newPath))
+	assert.Equal(t, "package renamed // edited"+body, runGit(t, dir, "show", "HEAD:"+newPath))
+}

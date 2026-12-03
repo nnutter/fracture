@@ -13,7 +13,7 @@ import (
 // Plan describes the intermediate sources and the paths with edits left over.
 type Plan struct {
 	Findings  []refactor.Refactoring
-	Sources   map[string][]byte
+	Sources   map[string][]byte // A nil value removes the path.
 	Remaining []string
 }
 
@@ -28,11 +28,12 @@ func (p Plan) Mixed() bool {
 // Build identifies supported refactorings and replays them on the base snapshot.
 func Build(ctx context.Context, changes []gitchange.Change) (Plan, error) {
 	plan := Plan{Sources: make(map[string][]byte)}
-	if err := replayDeclarationMoves(ctx, changes, &plan); err != nil {
-		return Plan{}, err
-	}
-	if err := replayFileExtractions(ctx, changes, &plan); err != nil {
-		return Plan{}, err
+	for _, replay := range [...]func(context.Context, []gitchange.Change, *Plan) error{
+		replayPackageRenames, replayDeclarationMoves, replayFileExtractions,
+	} {
+		if err := replay(ctx, changes, &plan); err != nil {
+			return Plan{}, err
+		}
 	}
 	for _, change := range changes {
 		if err := ctx.Err(); err != nil {
@@ -59,10 +60,16 @@ func Build(ctx context.Context, changes []gitchange.Change) (Plan, error) {
 }
 
 func hasResidualChange(change gitchange.Change, moved bool, intermediate []byte) bool {
-	if moved {
-		if change.AddedGo {
-			return !bytes.Equal(intermediate, change.Source.After)
-		}
+	switch {
+	case !bytes.Equal(intermediate, change.Source.After):
+		return true
+	case !moved:
+		return change.Other
+	case change.AddedGo:
+		return false
+	case change.DeletedGo:
+		return false
+	default:
+		return change.Other
 	}
-	return change.Other || !bytes.Equal(intermediate, change.Source.After)
 }

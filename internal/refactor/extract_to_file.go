@@ -8,7 +8,8 @@ import (
 	"strings"
 )
 
-// FileExtraction is the replay of a declaration moved into a new Go file.
+// FileExtraction holds the replay of a move between Go files. A nil Source
+// removes the original file.
 type FileExtraction struct {
 	Source, Destination []byte
 	Finding             Refactoring

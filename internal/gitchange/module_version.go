@@ -19,7 +19,8 @@ func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) e
 	}
 	packages := make(map[string]packageContext)
 	for i := range changes {
-		source := &changes[i].Source
+		change := &changes[i]
+		source := &change.Source
 		if len(source.Before) == 0 {
 			continue
 		}
@@ -32,6 +33,11 @@ func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) e
 			}
 			pkg = packageContext{module, basePackageLookup(repo, base, dir)}
 			packages[dir] = pkg
+		}
+		if change.DeletedGo {
+			change.CanMovePackageTo = func(destination string) bool {
+				return canMovePackage(repo, base, source.Path, destination, pkg.module)
+			}
 		}
 		source.ModuleGoVersion = pkg.module.version
 		source.BaseImport = func(importPath string) []refactor.PackageFile {

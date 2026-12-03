@@ -1,6 +1,5 @@
 {
   "origin": "gopls textDocument/rename at sample/sample.go:1:9 to renamed.",
-  "difficulty": "3 (directory move and package references)",
   "findings": [
     {
       "kind": "rename-package",
