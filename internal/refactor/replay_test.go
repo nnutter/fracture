@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain an edited boolean operand when removing two negations",
+			before:       "func f(a, b bool) bool { return !!a }",
+			after:        "func f(a, b bool) bool { return b }",
+			intermediate: "func f(a, b bool) bool { return a }",
+			kind:         "analyzer-sa4013",
+		},
+		{
 			name:         "retain the edited duration when replacing a timer receive",
 			before:       "import \"time\"; func f(a, b time.Duration) { select { case <-time.After(a): } }",
 			after:        "import \"time\"; func f(a, b time.Duration) { time.Sleep(b) }",

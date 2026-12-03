@@ -34,6 +34,7 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		simplifySliceHigh,
 		simplifyStructConversion,
 		simplifyBufferString,
+		simplifyDoubleNegation,
 		makeNanosecondsExplicit,
 		simplifyHeaderKey,
 		simplifyPromotedSelector,

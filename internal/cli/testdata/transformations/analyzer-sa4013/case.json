@@ -1,12 +1,14 @@
 {
-  "origin": "gopls quickfix at sample.go:#0-#57 (Turn into single negation). Settings {'analyses': {'SA4013': True}}.",
-  "difficulty": "2 (typed rewrite from SA4013)",
+  "origin": "gopls quickfix at sample.go:#0-#57 (Turn into single negation). Settings {'analyses': {'SA4013': True}}. A synthetic companion removes both negations.",
   "findings": [
     {
       "kind": "analyzer-sa4013",
-      "file": "sample.go",
+      "file": "enabled.go",
       "line": 3,
-      "description": "Turn into single negation"
+      "description": "Remove double negation"
     }
+  ],
+  "remaining": [
+    "sample.go"
   ]
 }
