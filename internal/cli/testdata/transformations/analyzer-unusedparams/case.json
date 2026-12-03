@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix '-title=unused|remove|blank' 'sample.go:#0-#87'",
-  "difficulty": "3 (declarations and references for unusedparams)",
   "findings": [
     {
       "kind": "unusedparams",

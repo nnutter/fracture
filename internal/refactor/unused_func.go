@@ -49,6 +49,18 @@ func endsSourceLine(tail []byte) bool {
 }
 
 func unreferencedLocalFunction(c *syntaxContext, fn *ast.FuncDecl) bool {
+	if !privateFunction(c, fn) {
+		return false
+	}
+	bindings := c.localBindings()
+	object := bindings.info.Defs[fn.Name]
+	if object == nil {
+		return false
+	}
+	return countUses(bindings, object) == 0
+}
+
+func privateFunction(c *syntaxContext, fn *ast.FuncDecl) bool {
 	name := fn.Name.Name
 	switch {
 	case fn.Recv != nil:
@@ -58,11 +70,6 @@ func unreferencedLocalFunction(c *syntaxContext, fn *ast.FuncDecl) bool {
 	case isMainEntrypoint(c.file, name):
 		return false
 	case ast.IsExported(name):
-		return false
-	}
-	bindings := c.localBindings()
-	object := bindings.info.Defs[fn.Name]
-	if object == nil || countUses(bindings, object) != 0 {
 		return false
 	}
 	return c.baseSiblingReference == nil || !c.baseSiblingReference(c.file.Name.Name, name)
