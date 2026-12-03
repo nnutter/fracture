@@ -8,7 +8,13 @@ import (
 func renamedImportAliases(c *syntaxContext, _ []alignedToken) []sourceRewrite {
 	var rewrites []sourceRewrite
 	for _, base := range c.file.Imports {
-		if base.Name == nil || !isOrdinaryQualifier(base.Name.Name) {
+		if base.Name == nil {
+			if rewrite, ok := explicitImportName(c, base); ok {
+				rewrites = append(rewrites, rewrite)
+			}
+			continue
+		}
+		if !isOrdinaryQualifier(base.Name.Name) {
 			continue
 		}
 		if rewrite, ok := renameImportAlias(c, base); ok {
@@ -16,6 +22,31 @@ func renamedImportAliases(c *syntaxContext, _ []alignedToken) []sourceRewrite {
 		}
 	}
 	return rewrites
+}
+
+func explicitImportName(c *syntaxContext, base *ast.ImportSpec) (sourceRewrite, bool) {
+	path, err := strconv.Unquote(base.Path.Value)
+	if err != nil {
+		return sourceRewrite{}, false
+	}
+	target, name := namedImport(c, path)
+	switch {
+	case target == nil:
+		return sourceRewrite{}, false
+	case target.Name == nil:
+		return sourceRewrite{}, false
+	}
+	binding := importBinding(c.localBindings(), base)
+	switch {
+	case binding == nil:
+		return sourceRewrite{}, false
+	case binding.Name() != name:
+		return sourceRewrite{}, false
+	}
+	offset := c.offset(base.Path.Pos())
+	edit := sourceEdit{offset, offset, name + " "}
+	finding := syntaxRewrite{c.path, posLine(c.afterPositions, c.afterFile.Package), "rename-import", "rename import"}
+	return sourceRewrite{edits: []sourceEdit{edit}, finding: finding}, true
 }
 
 func renameImportAlias(c *syntaxContext, base *ast.ImportSpec) (sourceRewrite, bool) {
