@@ -6,60 +6,6 @@ import (
 	"go/types"
 )
 
-func minMaxAssignments(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
-	var rewrites []sourceRewrite
-	if !c.usesGoVersion("go1.21") {
-		return nil
-	}
-	for before, after := range alignedBlocks(c, aligned) {
-		for i, stmt := range before.List {
-			if i+1 == len(before.List) {
-				break
-			}
-			initial := scalarAssignment(stmt, token.DEFINE)
-			guard, ok := before.List[i+1].(*ast.IfStmt)
-			switch {
-			case initial == nil:
-				continue
-			case !ok:
-				continue
-			}
-			for _, target := range after.List {
-				if rewrite, ok := minMaxAssignment(c, initial, guard, scalarAssignment(target, token.DEFINE)); ok {
-					rewrites = append(rewrites, rewrite)
-					break
-				}
-			}
-		}
-	}
-	return rewrites
-}
-
-func scalarAssignment(stmt ast.Stmt, operator token.Token) *ast.AssignStmt {
-	assign, ok := stmt.(*ast.AssignStmt)
-	switch {
-	case !ok:
-		return nil
-	case assign.Tok != operator:
-		return nil
-	case !isScalarAssignment(len(assign.Lhs), len(assign.Rhs)):
-		return nil
-	}
-	return assign
-}
-
-func conditionalAssignment(guard *ast.IfStmt) *ast.AssignStmt {
-	switch {
-	case guard.Init != nil:
-		return nil
-	case guard.Else != nil:
-		return nil
-	case len(guard.Body.List) != 1:
-		return nil
-	}
-	return scalarAssignment(guard.Body.List[0], token.ASSIGN)
-}
-
 func minMaxAssignment(c *syntaxContext, initial *ast.AssignStmt, guard *ast.IfStmt, target *ast.AssignStmt) (sourceRewrite, bool) {
 	if target == nil || !c.sameNode(initial.Lhs[0], target.Lhs[0]) {
 		return sourceRewrite{}, false
@@ -69,6 +15,8 @@ func minMaxAssignment(c *syntaxContext, initial *ast.AssignStmt, guard *ast.IfSt
 	comparison, ok := ast.Unparen(guard.Cond).(*ast.BinaryExpr)
 	switch {
 	case call == nil:
+		return sourceRewrite{}, false
+	case !c.usesGoVersion("go1.21"):
 		return sourceRewrite{}, false
 	case update == nil:
 		return sourceRewrite{}, false
@@ -89,13 +37,10 @@ func minMaxAssignment(c *syntaxContext, initial *ast.AssignStmt, guard *ast.IfSt
 
 func minMaxOperands(c *syntaxContext, initial, update *ast.AssignStmt, comparison *ast.BinaryExpr, name string) bool {
 	base := c.localBindings()
-	id := initial.Lhs[0].(*ast.Ident)
-	result := base.info.Defs[id]
+	result := assignedLocal(base, initial, update)
 	first, second := initial.Rhs[0], update.Rhs[0]
 	switch {
 	case result == nil:
-		return false
-	case !identifierUses(base, update.Lhs[0], result):
 		return false
 	case !c.resolvesToPredeclared(name, initial.Pos()):
 		return false

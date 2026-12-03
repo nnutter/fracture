@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain an edited boolean expression when folding a conditional assignment",
+			before:       "func f(n int) bool { ok := false; if n > 1 { ok = true }; return ok }",
+			after:        "func f(n int) bool { ok := n > 2; return ok }",
+			intermediate: "func f(n int) bool { ok := n > 1; return ok }",
+			kind:         "analyzer-qf1007",
+		},
+		{
 			name:         "retain a changed loop condition and body when lifting a break guard",
 			before:       "func f(a, b func() bool) { for { if !a() { break }; println(1) } }",
 			after:        "func f(a, b func() bool) { for b() { println(2) } }",
