@@ -36,3 +36,20 @@ func renameInSibling(c *syntaxContext, before, after string) bool {
 	pkg := c.file.Name.Name
 	return c.baseSiblingReference(pkg, before) || c.baseSiblingReference(pkg, after)
 }
+
+// A new name must be free at every original reference.
+func renameWouldCapture(bindings *localBindings, before types.Object, name string) bool {
+	for id, object := range bindings.info.Uses {
+		if object != before {
+			continue
+		}
+		scope := bindings.pkg.Scope().Innermost(id.Pos())
+		if scope == nil {
+			return true
+		}
+		if _, existing := scope.LookupParent(name, id.Pos()); existing != nil {
+			return true
+		}
+	}
+	return false
+}

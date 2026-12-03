@@ -234,6 +234,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			kind:         refactor.KindExtractVariable,
 		},
 		{
+			name:         "rename a function amid edits to its body and caller",
+			before:       "func twice(n int) int { return n * 2 }; var value = twice(1)",
+			after:        "func double(n int) int { return n * 3 }; var value = double(2)",
+			intermediate: "func double(n int) int { return n * 2 }; var value = double(1)",
+			kind:         "rename-function",
+		},
+		{
 			name:         "rename only bound field keys and selectors",
 			before:       "type point struct{ old int }; type other struct{ old int }; var value = point{old: 1}.old + other{old: 2}.old",
 			after:        "type point struct{ x int }; type other struct{ old int }; var value = point{x: 3}.x + other{old: 2}.old",
