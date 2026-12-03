@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain an edited case value and body when tagging a switch",
+			before:       "func f(n int) { switch { case n == 1: println(2) } }",
+			after:        "func f(n int) { switch n { case 3: println(4) } }",
+			intermediate: "func f(n int) { switch n { case 1: println(2) } }",
+			kind:         "analyzer-qf1002",
+		},
+		{
 			name:         "retain the changed bound of a merged max",
 			before:       "func f(n int) int { result := n; if n < 3 { result = 3 }; return result }",
 			after:        "func f(n int) int { result := max(n, 4); return result }",
