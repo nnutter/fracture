@@ -243,6 +243,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 		minMaxAssignments,
 		taggedSwitches,
 		ifChainSwitches,
+		liftedLoopConditions,
 		mapCopyLoops,
 		expressionRewrites,
 	} {

@@ -84,7 +84,7 @@ func minMaxAssignment(c *syntaxContext, initial *ast.AssignStmt, guard *ast.IfSt
 		return sourceRewrite{}, false
 	}
 	finding := syntaxRewrite{c.path, posLine(c.afterPositions, target.Pos()), "analyzer-minmax", "Replace if/else with " + name.Name}
-	return replaceAroundSpans(c, first.Pos(), guard.End(), call, []syntaxSpan{spanOf(first), spanOf(second)}, []syntaxSpan{spanOf(call.Args[0]), spanOf(call.Args[1])}, finding)
+	return replaceAroundSpans(c, first.Pos(), guard.End(), call, []retainedSpan{retainNodes(first, call.Args[0]), retainNodes(second, call.Args[1])}, finding)
 }
 
 func minMaxOperands(c *syntaxContext, initial, update *ast.AssignStmt, comparison *ast.BinaryExpr, name string) bool {

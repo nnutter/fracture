@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain a changed loop condition and body when lifting a break guard",
+			before:       "func f(a, b func() bool) { for { if !a() { break }; println(1) } }",
+			after:        "func f(a, b func() bool) { for b() { println(2) } }",
+			intermediate: "func f(a, b func() bool) { for a() { println(1) } }",
+			kind:         "analyzer-qf1006",
+		},
+		{
 			name:         "retain a changed case and branch when rewriting an if chain",
 			before:       "func f(n int) { if n == 1 { println(2) } else if n == 3 { println(4) } }",
 			after:        "func f(n int) { switch n { case 5: println(6); case 3: println(4) } }",

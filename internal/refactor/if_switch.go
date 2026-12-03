@@ -33,67 +33,69 @@ func ifChainSwitch(c *syntaxContext, chain *ast.IfStmt, target *ast.SwitchStmt) 
 		return sourceRewrite{}, false
 	}
 	cases := taggedCases{info: &c.localBindings().info, seen: make(map[string]bool)}
-	base, after, ok := ifSwitchSpans(chain, target, &cases)
-	switch {
-	case !ok:
-		return sourceRewrite{}, false
-	case after == nil:
+	retained := ifSwitchSpans(chain, target, &cases)
+	if retained == nil {
 		return sourceRewrite{}, false
 	}
 	finding := syntaxRewrite{c.path, posLine(c.afterPositions, target.Pos()), "analyzer-qf1003", "Convert the if/else chain to a tagged switch"}
-	rewrite, ok := replaceAroundSpans(c, chain.Pos(), chain.End(), target, base, after, finding)
+	rewrite, ok := replaceAroundSpans(c, chain.Pos(), chain.End(), target, retained, finding)
 	if !ok {
 		return sourceRewrite{}, false
 	}
 	prefix := c.after[c.afterOffset(target.Pos()):c.afterOffset(target.Tag.Pos())]
-	suffix := c.after[c.afterOffset(target.Tag.End()):c.afterOffset(after[0].start)]
+	suffix := c.after[c.afterOffset(target.Tag.End()):c.afterOffset(retained[0].after.start)]
 	rewrite.edits[0].replacement = string(prefix) + cases.tag.Name + string(suffix)
 	return rewrite, true
 }
 
-func ifSwitchSpans(chain *ast.IfStmt, target *ast.SwitchStmt, cases *taggedCases) ([]syntaxSpan, []syntaxSpan, bool) {
-	var base, after []syntaxSpan
+func ifSwitchSpans(chain *ast.IfStmt, target *ast.SwitchStmt, cases *taggedCases) []retainedSpan {
+	var retained []retainedSpan
 	var rest ast.Stmt = chain
 	for _, stmt := range target.Body.List {
 		if rest == nil {
-			return nil, nil, false
+			return nil
 		}
 		clause := stmt.(*ast.CaseClause)
-		body, left, right, ok := ifSwitchBranch(rest, clause, cases)
+		body, value, ok := ifSwitchBranch(rest, clause, cases)
 		if !ok {
-			return nil, nil, false
+			return nil
 		}
 		if !canMoveCaseBody(body) {
-			return nil, nil, false
+			return nil
 		}
-		base = append(append(base, left...), statementListSpan(body))
-		after = append(append(after, right...), statementListSpan(clause.Body))
+		if value != nil {
+			retained = append(retained, retainNodes(value, clause.List[0]))
+		}
+		retained = append(retained, retainedSpan{statementListSpan(body), statementListSpan(clause.Body)})
 		rest = nextIfBranch(rest)
 	}
-	return base, after, rest == nil
+	if rest != nil {
+		return nil
+	}
+	return retained
 }
 
-func ifSwitchBranch(stmt ast.Stmt, clause *ast.CaseClause, cases *taggedCases) ([]ast.Stmt, []syntaxSpan, []syntaxSpan, bool) {
+func ifSwitchBranch(stmt ast.Stmt, clause *ast.CaseClause, cases *taggedCases) ([]ast.Stmt, ast.Expr, bool) {
 	if len(clause.Body) == 0 {
-		return nil, nil, nil, false
+		return nil, nil, false
 	}
 	switch branch := stmt.(type) {
 	case *ast.IfStmt:
 		switch {
 		case branch.Init != nil:
-			return nil, nil, nil, false
+			return nil, nil, false
 		case len(clause.List) != 1:
-			return nil, nil, nil, false
+			return nil, nil, false
 		}
 		value := cases.add(branch.Cond)
 		if value == nil {
-			return nil, nil, nil, false
+			return nil, nil, false
 		}
-		return branch.Body.List, []syntaxSpan{spanOf(value)}, []syntaxSpan{spanOf(clause.List[0])}, true
+		return branch.Body.List, value, true
 	case *ast.BlockStmt:
-		return branch.List, nil, nil, len(clause.List) == 0
+		return branch.List, nil, len(clause.List) == 0
 	default:
-		return nil, nil, nil, false
+		return nil, nil, false
 	}
 }
 
