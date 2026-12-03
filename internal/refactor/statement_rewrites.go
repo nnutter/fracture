@@ -27,6 +27,9 @@ func statementRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrite
 func matchStatement(c *syntaxContext, before, after ast.Stmt) (sourceRewrite, bool) {
 	switch stmt := before.(type) {
 	case *ast.IfStmt:
+		if target, ok := after.(*ast.IfStmt); ok {
+			return matchIfRewrite(c, stmt, target)
+		}
 		if stmt.Else != nil {
 			return removeMapIncrementGuard(c, stmt, after)
 		}
@@ -36,4 +39,8 @@ func matchStatement(c *syntaxContext, before, after ast.Stmt) (sourceRewrite, bo
 	default:
 		return sourceRewrite{}, false
 	}
+}
+
+func matchIfRewrite(c *syntaxContext, before, after *ast.IfStmt) (sourceRewrite, bool) {
+	return replaceStringIndexGuard(c, before, after)
 }
