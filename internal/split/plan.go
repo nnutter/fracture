@@ -28,6 +28,9 @@ func (p Plan) Mixed() bool {
 // Build identifies supported refactorings and replays them on the base snapshot.
 func Build(ctx context.Context, changes []gitchange.Change) (Plan, error) {
 	plan := Plan{Sources: make(map[string][]byte)}
+	if err := replayDeclarationMoves(ctx, changes, &plan); err != nil {
+		return Plan{}, err
+	}
 	if err := replayFileExtractions(ctx, changes, &plan); err != nil {
 		return Plan{}, err
 	}

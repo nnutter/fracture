@@ -1,6 +1,5 @@
 {
   "origin": "gopls refactor.move.moveDeclaration at src/sample.go:3:6 (Move declaration Double). Setting moveDeclaration=true. Dialog answers {'file': './dest/dest.go'}.",
-  "difficulty": "3 (move a declaration between packages)",
   "findings": [
     {
       "kind": "move-declaration",
