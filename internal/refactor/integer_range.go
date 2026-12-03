@@ -25,6 +25,8 @@ func countedLoopRanges(c *syntaxContext, aligned []alignedToken) []sourceRewrite
 			rewrites = append(rewrites, rewrite)
 		} else if rewrite, ok := backwardSliceRange(c, loop, target); ok {
 			rewrites = append(rewrites, rewrite)
+		} else if rewrite, ok := tupleVariablesRange(c, loop, target); ok {
+			rewrites = append(rewrites, rewrite)
 		}
 	}
 	return rewrites
