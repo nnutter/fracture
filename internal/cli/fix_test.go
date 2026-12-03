@@ -118,6 +118,15 @@ func TestFixPreservesSameLineEdits(t *testing.T) {
 			companion:    "const true = false",
 		},
 		{
+			name: "unused_parameter",
+			before: "func value(n int, ignored bool) int { return n }\n" +
+				"func Value() int { return value(1, true) }",
+			intermediate: "func value(n int) int { return n }\n" +
+				"func Value() int { return value(1) }",
+			after: "func value(n int) int { return n }\n" +
+				"func Value() int { return value(2) }",
+		},
+		{
 			name:         "slice_lower_bound",
 			before:       "func Tail(values []int) []int { return values[2:len(values)] }",
 			intermediate: "func Tail(values []int) []int { return values[2:] }",
