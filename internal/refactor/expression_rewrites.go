@@ -25,6 +25,7 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		simplifyAppendClone,
 		simplifyFormattedBytes,
 		simplifyFormattedWrite,
+		simplifyFormattedError,
 		simplifyReplaceAll,
 		simplifyBytesCompare,
 		simplifyReflectTypeFor,

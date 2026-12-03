@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain the edited format and argument when using fmt.Errorf",
+			before:       "import (\"errors\"; \"fmt\"); func f(a, b int) error { return errors.New(fmt.Sprintf(\"old %d\", a)) }",
+			after:        "import \"fmt\"; func f(a, b int) error { return fmt.Errorf(\"new %d\", b) }",
+			intermediate: "import (\"errors\"; \"fmt\"); func f(a, b int) error { return fmt.Errorf(\"old %d\", a) }",
+			kind:         "analyzer-s1028",
+		},
+		{
 			name:         "retain edited operands of a struct conversion",
 			before:       "type A struct { X, Y int }; type B A; type C A; func f(a, b A) any { return B{Y: a.Y, X: a.X} }",
 			after:        "type A struct { X, Y int }; type B A; type C A; func f(a, b A) any { return C(b) }",
