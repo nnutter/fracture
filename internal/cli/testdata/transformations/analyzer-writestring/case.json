@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix '-title=WriteString|split' 'sample.go:#0-#164'",
-  "difficulty": "2 (typed rewrite from writestring)",
   "findings": [
     {
       "kind": "writestring",

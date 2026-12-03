@@ -10,6 +10,10 @@ type syntaxSpan struct {
 	start, end token.Pos
 }
 
+func (s syntaxSpan) End() token.Pos { return s.end }
+
+func (s syntaxSpan) Pos() token.Pos { return s.start }
+
 func spanOf(node ast.Node) syntaxSpan {
 	return syntaxSpan{node.Pos(), node.End()}
 }

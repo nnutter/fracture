@@ -147,7 +147,7 @@ func returnsCutBindings(bindings *localBindings, body *ast.BlockStmt, names []as
 }
 
 func replayStringCut(c *syntaxContext, before, after *ast.IfStmt, original, target *ast.CallExpr, finding syntaxRewrite) (sourceRewrite, bool) {
-	targetBody := new(ast.IfStmt{If: after.Pos(), Body: after.Body})
+	targetBody := syntaxSpan{after.Pos(), after.Body.End()}
 	if !samePackageQualifier(c, original.Fun, target.Fun) {
 		return sourceRewrite{}, false
 	}

@@ -234,6 +234,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 		stringBuilders,
 		testingContexts,
 		waitGroupLaunches,
+		splitStringWrites,
 		invertedIfs,
 		labelRenames,
 		compositeKeys,

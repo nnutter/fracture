@@ -11,23 +11,12 @@ func waitGroupLaunches(c *syntaxContext, aligned []alignedToken) []sourceRewrite
 	if !c.usesGoVersion("go1.25") {
 		return nil
 	}
-	var rewrites []sourceRewrite
-	for before, after := range alignedBlocks(c, aligned) {
-		if len(before.List) != len(after.List)+1 {
-			continue
-		}
-		for i, target := range after.List {
-			if rewrite, ok := replaceWaitGroupLaunch(c, before.List[i], before.List[i+1], target); ok {
-				rewrites = append(rewrites, rewrite)
-			}
-		}
-	}
-	return rewrites
+	return rewritesInStatementWindows(c, aligned, 2, 1, replaceWaitGroupLaunch)
 }
 
-func replaceWaitGroupLaunch(c *syntaxContext, add, launch, target ast.Stmt) (sourceRewrite, bool) {
-	original := statementCall(add)
-	updated := statementCall(target)
+func replaceWaitGroupLaunch(c *syntaxContext, before, after []ast.Stmt) (sourceRewrite, bool) {
+	original := statementCall(before[0])
+	updated := statementCall(after[0])
 	switch {
 	case original == nil:
 		return sourceRewrite{}, false
@@ -38,7 +27,7 @@ func replaceWaitGroupLaunch(c *syntaxContext, add, launch, target ast.Stmt) (sou
 	case !fixedArity(updated, 1):
 		return sourceRewrite{}, false
 	}
-	return replayWaitGroup(c, original, updated, launch)
+	return replayWaitGroup(c, original, updated, before[1])
 }
 
 func statementCall(stmt ast.Stmt) *ast.CallExpr {

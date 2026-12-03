@@ -47,3 +47,21 @@ func matchIfRewrite(c *syntaxContext, before, after *ast.IfStmt) (sourceRewrite,
 	}
 	return replaceStringPrefixGuard(c, before, after)
 }
+
+// rewritesInStatementWindows pairs adjacent statements in aligned blocks
+// when the change in block length matches the expected replacement.
+func rewritesInStatementWindows(c *syntaxContext, aligned []alignedToken, beforeWidth, afterWidth int, match func(*syntaxContext, []ast.Stmt, []ast.Stmt) (sourceRewrite, bool)) []sourceRewrite {
+	var rewrites []sourceRewrite
+	for before, after := range alignedBlocks(c, aligned) {
+		slots := len(before.List) - beforeWidth + 1
+		if slots != len(after.List)-afterWidth+1 {
+			continue
+		}
+		for i := range slots {
+			if rewrite, ok := match(c, before.List[i:i+beforeWidth], after.List[i:i+afterWidth]); ok {
+				rewrites = append(rewrites, rewrite)
+			}
+		}
+	}
+	return rewrites
+}
