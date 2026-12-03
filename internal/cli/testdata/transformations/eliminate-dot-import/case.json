@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=refactor.rewrite.eliminateDotImport 'sample.go:#23-#24'",
-  "difficulty": "2 (import and references)",
   "findings": [
     {
       "kind": "eliminate-dot-import",
