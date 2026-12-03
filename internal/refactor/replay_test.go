@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain changed receiver and member when removing an embedded selector",
+			before:       "type point struct { X, Y int }; type shape struct { point }; func f(a, b shape) int { return a.point.X }",
+			after:        "type point struct { X, Y int }; type shape struct { point }; func f(a, b shape) int { return b.Y }",
+			intermediate: "type point struct { X, Y int }; type shape struct { point }; func f(a, b shape) int { return a.X }",
+			kind:         "analyzer-qf1008",
+		},
+		{
 			name:         "retain an edited boolean expression when folding a conditional assignment",
 			before:       "func f(n int) bool { ok := false; if n > 1 { ok = true }; return ok }",
 			after:        "func f(n int) bool { ok := n > 2; return ok }",

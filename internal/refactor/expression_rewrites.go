@@ -32,6 +32,7 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		simplifySliceClip,
 		makeNanosecondsExplicit,
 		simplifyHeaderKey,
+		simplifyPromotedSelector,
 	}
 	var rewrites []sourceRewrite
 	for node := range ast.Preorder(c.file) {
