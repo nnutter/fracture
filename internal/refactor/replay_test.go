@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain edited operands of a struct conversion",
+			before:       "type A struct { X, Y int }; type B A; type C A; func f(a, b A) any { return B{Y: a.Y, X: a.X} }",
+			after:        "type A struct { X, Y int }; type B A; type C A; func f(a, b A) any { return C(b) }",
+			intermediate: "type A struct { X, Y int }; type B A; type C A; func f(a, b A) any { return B(a) }",
+			kind:         "analyzer-s1016",
+		},
+		{
 			name:         "retain edits to the receiver and low bound when omitting a slice high bound",
 			before:       "func f(s, t []int) []int { return s[1:len(s)] }",
 			after:        "func f(s, t []int) []int { return t[2:] }",

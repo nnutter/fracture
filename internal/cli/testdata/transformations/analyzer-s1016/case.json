@@ -1,6 +1,5 @@
 {
   "origin": "gopls quickfix at sample.go:#0-#145 (Use type conversion). Settings {'analyses': {'S1016': True}}.",
-  "difficulty": "2 (typed rewrite from S1016)",
   "findings": [
     {
       "kind": "analyzer-s1016",
