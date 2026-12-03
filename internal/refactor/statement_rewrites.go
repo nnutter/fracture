@@ -1,0 +1,34 @@
+package refactor
+
+import (
+	"go/ast"
+	"maps"
+)
+
+// A wrapper and its replacement may share no tokens when the operands
+// change. In an aligned block of the same size, also try the same slot.
+func statementRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
+	targets := maps.Collect(alignedNodes[ast.Stmt](c, aligned))
+	var rewrites []sourceRewrite
+	for before, after := range alignedBlocks(c, aligned) {
+		for i, stmt := range before.List {
+			if rewrite, ok := matchStatement(c, stmt, targets[stmt]); ok {
+				rewrites = append(rewrites, rewrite)
+			} else if sameStatementCount(before, after) {
+				if rewrite, ok := matchStatement(c, stmt, after.List[i]); ok {
+					rewrites = append(rewrites, rewrite)
+				}
+			}
+		}
+	}
+	return rewrites
+}
+
+func matchStatement(c *syntaxContext, before, after ast.Stmt) (sourceRewrite, bool) {
+	switch stmt := before.(type) {
+	case *ast.IfStmt:
+		return removeDeleteGuard(c, stmt, after)
+	default:
+		return sourceRewrite{}, false
+	}
+}

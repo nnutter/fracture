@@ -247,6 +247,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 		integerRanges,
 		mapCopyLoops,
 		sliceLoopRewrites,
+		statementRewrites,
 		expressionRewrites,
 	} {
 		for _, rewrite := range match(c, aligned) {

@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain the map and key when removing a delete guard",
+			before:       "func f(a, b map[string]int, x, y string) { if _, ok := a[x]; ok { delete(a,x) } }",
+			after:        "func f(a, b map[string]int, x, y string) { delete(b, y) }",
+			intermediate: "func f(a, b map[string]int, x, y string) { delete(a, x) }",
+			kind:         "analyzer-s1033",
+		},
+		{
 			name:         "retain the buffer receiver when removing a byte-to-string conversion",
 			before:       "import \"bytes\"; func f(a, b bytes.Buffer) string { return string(a.Bytes()) }",
 			after:        "import \"bytes\"; func f(a, b bytes.Buffer) string { return b.String() }",
