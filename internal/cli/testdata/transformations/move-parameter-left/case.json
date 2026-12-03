@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=refactor.rewrite.moveParamLeft 'sample.go:#39-#45'",
-  "difficulty": "3 (signature and callers)",
   "findings": [
     {
       "kind": "move-parameter-left",

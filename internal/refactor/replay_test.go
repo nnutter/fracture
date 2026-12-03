@@ -234,6 +234,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			kind:         refactor.KindExtractVariable,
 		},
 		{
+			name:         "reorder arguments around a same-line value edit",
+			before:       "func label(n int, prefix string) string { return prefix + string(rune(n)) }; var example = label(65, \"x\")",
+			after:        "func label(prefix string, n int) string { return prefix + string(rune(n)) }; var example = label(\"x\", 66)",
+			intermediate: "func label(prefix string, n int) string { return prefix + string(rune(n)) }; var example = label(\"x\", 65)",
+			kind:         "move-parameter-left",
+		},
+		{
 			name:         "fill struct next to edited initializer",
 			before:       "type Point struct{ X, Y int }; var origin, scale = Point{}, 1",
 			after:        "type Point struct{ X, Y int }; var origin, scale = Point{X: 0, Y: 0}, 2",

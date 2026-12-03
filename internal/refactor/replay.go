@@ -233,6 +233,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 		newExpressions,
 		unusedFunctions,
 		unusedParameters,
+		reorderedParameters,
 		qualifiedDotImports,
 		stringBuilders,
 		testingContexts,
