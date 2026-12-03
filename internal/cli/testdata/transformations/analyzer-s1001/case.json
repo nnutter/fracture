@@ -1,6 +1,5 @@
 {
   "origin": "gopls quickfix at sample.go:#0-#133 (Replace loop with call to copy()). Settings {'analyses': {'S1001': True}}.",
-  "difficulty": "2 (control flow and bindings for s1001)",
   "findings": [
     {
       "kind": "analyzer-s1001",

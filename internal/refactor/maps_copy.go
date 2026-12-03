@@ -45,11 +45,21 @@ func mapCopyLoop(c *syntaxContext, loop *ast.RangeStmt, stmt *ast.ExprStmt) (sou
 }
 
 func mapCopyOperands(bindings *localBindings, loop *ast.RangeStmt) (*ast.Ident, *ast.Ident) {
-	index, value := rangeAssignment(loop)
+	destination, source := indexedRangeCopyOperands(bindings, loop)
 	switch {
-	case index == nil:
+	case destination == nil:
 		return nil, nil
-	case value == nil:
+	case source == nil:
+		return nil, nil
+	case !mapCopyCompatible(bindings, destination, source):
+		return nil, nil
+	}
+	return destination, source
+}
+
+func indexedRangeCopyOperands(bindings *localBindings, loop *ast.RangeStmt) (*ast.Ident, *ast.Ident) {
+	index, value := rangeAssignment(loop)
+	if index == nil {
 		return nil, nil
 	}
 	source, ok := loop.X.(*ast.Ident)
@@ -59,9 +69,7 @@ func mapCopyOperands(bindings *localBindings, loop *ast.RangeStmt) (*ast.Ident, 
 		return nil, nil
 	case !matched:
 		return nil, nil
-	case !matchesMapCopyBindings(bindings, loop, index, value, destination):
-		return nil, nil
-	case !mapCopyCompatible(bindings, destination, source):
+	case !matchesIndexedRangeCopy(bindings, loop, index, value, destination):
 		return nil, nil
 	}
 	return destination, source
@@ -89,7 +97,7 @@ func rangeAssignment(loop *ast.RangeStmt) (*ast.IndexExpr, ast.Expr) {
 	return index, assign.Rhs[0]
 }
 
-func matchesMapCopyBindings(bindings *localBindings, loop *ast.RangeStmt, index *ast.IndexExpr, value ast.Expr, destination *ast.Ident) bool {
+func matchesIndexedRangeCopy(bindings *localBindings, loop *ast.RangeStmt, index *ast.IndexExpr, value ast.Expr, destination *ast.Ident) bool {
 	keyID, keyOK := loop.Key.(*ast.Ident)
 	valueID, valueOK := loop.Value.(*ast.Ident)
 	switch {
@@ -125,14 +133,10 @@ func mapCopyCompatible(bindings *localBindings, destination, source ast.Expr) bo
 }
 
 func replayMapCopy(c *syntaxContext, loop *ast.RangeStmt, target *ast.CallExpr, destination, source *ast.Ident) (sourceRewrite, bool) {
-	start, end := c.offset(loop.Pos()), c.offset(loop.End())
-	prefix := c.after[c.afterOffset(target.Pos()):c.afterOffset(target.Args[0].Pos())]
-	separator := c.after[c.afterOffset(target.Args[0].End()):c.afterOffset(target.Args[1].Pos())]
-	suffix := c.after[c.afterOffset(target.Args[1].End()):c.afterOffset(target.End())]
-	if hasComment(c.before[start:end]) || hasComment(prefix) || hasComment(separator) || hasComment(suffix) {
+	finding := syntaxRewrite{c.path, posLine(c.afterPositions, target.Pos()), "mapsloop", "analyzer mapsloop"}
+	rewrite, ok := replaceAroundSwappedOperands(c, loop, target, [2]ast.Expr{source, destination}, [2]ast.Expr(target.Args), finding)
+	if !ok {
 		return sourceRewrite{}, false
 	}
-	replacement := string(prefix) + destination.Name + string(separator) + source.Name + string(suffix)
-	finding := syntaxRewrite{c.path, posLine(c.afterPositions, target.Pos()), "mapsloop", "analyzer mapsloop"}
-	return withRequiredImport(c, sourceRewrite{edits: []sourceEdit{{start, end, replacement}}, finding: finding}, "maps", target, loop.Pos())
+	return withRequiredImport(c, rewrite, "maps", target, loop.Pos())
 }

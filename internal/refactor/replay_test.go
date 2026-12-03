@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain edited copy operands when replacing an indexed slice loop",
+			before:       "func f(s, other []int) []int { dst := make([]int, len(s)); for i, v := range s { dst[i] = v }; return dst }",
+			after:        "func f(s, other []int) []int { dst := make([]int, len(s)); copy(other, other); return dst }",
+			intermediate: "func f(s, other []int) []int { dst := make([]int, len(s)); copy(dst, s); return dst }",
+			kind:         "analyzer-s1001",
+		},
+		{
 			name:         "retain a changed range limit and body when replacing an integer loop",
 			before:       "func f(n, m int) { for i := 0; i < n; i++ { println(i, 1) } }",
 			after:        "func f(n, m int) { for i := range m { println(i, 2) } }",

@@ -76,7 +76,7 @@ func alignedReturnExpressions(c *syntaxContext, aligned []alignedToken) map[ast.
 // replaceAroundSwappedOperands moves the two base expressions into the
 // target's syntax. The wrapper may change, but discarded text must be free
 // of comments.
-func replaceAroundSwappedOperands(c *syntaxContext, before, after ast.Expr, args, targetArgs [2]ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
+func replaceAroundSwappedOperands(c *syntaxContext, before, after ast.Node, args, targetArgs [2]ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
 	start, end := c.offset(before.Pos()), c.offset(before.End())
 	firstStart, firstEnd := c.offset(args[0].Pos()), c.offset(args[0].End())
 	secondStart, secondEnd := c.offset(args[1].Pos()), c.offset(args[1].End())
