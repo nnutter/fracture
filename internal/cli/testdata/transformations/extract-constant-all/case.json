@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=refactor.extract.constant-all 'sample.go:#46-#51'",
-  "difficulty": "2 (equivalent expressions)",
   "findings": [
     {
       "kind": "extract-constant-all",
