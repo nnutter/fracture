@@ -25,6 +25,14 @@ func bindingRenameEdits(c *syntaxContext, before, after types.Object) ([]sourceE
 	return edits, len(edits) == countUses(c.targetBindings(), after)
 }
 
+func declaredRenameEdits(c *syntaxContext, from, to *ast.Ident) ([]sourceEdit, bool) {
+	edits, ok := bindingRenameEdits(c, c.localBindings().info.Defs[from], c.targetBindings().info.Defs[to])
+	if !ok {
+		return nil, false
+	}
+	return append(edits, renameIdentifier(c, from, to.Name)), true
+}
+
 func renameIdentifier(c *syntaxContext, id *ast.Ident, name string) sourceEdit {
 	return sourceEdit{c.offset(id.Pos()), c.offset(id.End()), name}
 }
