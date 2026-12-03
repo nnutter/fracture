@@ -136,6 +136,15 @@ func TestFixPreservesSameLineEdits(t *testing.T) {
 				"func X() int { return coordinate{x: 3}.x }",
 		},
 		{
+			name: "reordered_parameters",
+			before: "func label(n int, prefix string) string { return prefix + string(rune(n)) }\n" +
+				"func Label() string { return label(65, \"x\") }",
+			intermediate: "func label(prefix string, n int) string { return prefix + string(rune(n)) }\n" +
+				"func Label() string { return label(\"x\", 65) }",
+			after: "func label(prefix string, n int) string { return prefix + string(rune(n)) }\n" +
+				"func Label() string { return label(\"y\", 65) }",
+		},
+		{
 			name:         "slice_lower_bound",
 			before:       "func Tail(values []int) []int { return values[2:len(values)] }",
 			intermediate: "func Tail(values []int) []int { return values[2:] }",
