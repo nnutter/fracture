@@ -115,19 +115,27 @@ func replaceOperandWrapper(c *syntaxContext, start, end int, args []ast.Expr, pr
 	}, true
 }
 
-// replaceAroundNodes transfers syntax between retained operands in source
-// order. Changes inside those operands stay in the remaining diff.
-func replaceAroundNodes(c *syntaxContext, start, end token.Pos, target ast.Node, operands, targetOperands []ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
+type syntaxSpan struct {
+	start, end token.Pos
+}
+
+func spanOf(node ast.Node) syntaxSpan {
+	return syntaxSpan{node.Pos(), node.End()}
+}
+
+// replaceAroundSpans transfers syntax between retained spans in source
+// order. Changes inside those spans stay in the remaining diff.
+func replaceAroundSpans(c *syntaxContext, start, end token.Pos, target ast.Node, operands, targetOperands []syntaxSpan, finding syntaxRewrite) (sourceRewrite, bool) {
 	var edits []sourceEdit
 	beforeStart, afterStart := c.offset(start), c.afterOffset(target.Pos())
 	for i, operand := range operands {
-		beforeEnd, afterEnd := c.offset(operand.Pos()), c.afterOffset(targetOperands[i].Pos())
+		beforeEnd, afterEnd := c.offset(operand.start), c.afterOffset(targetOperands[i].start)
 		edit, ok := replaceGap(c, beforeStart, beforeEnd, afterStart, afterEnd)
 		if !ok {
 			return sourceRewrite{}, false
 		}
 		edits = append(edits, edit)
-		beforeStart, afterStart = c.offset(operand.End()), c.afterOffset(targetOperands[i].End())
+		beforeStart, afterStart = c.offset(operand.end), c.afterOffset(targetOperands[i].end)
 	}
 	edit, ok := replaceGap(c, beforeStart, c.offset(end), afterStart, c.afterOffset(target.End()))
 	if !ok {

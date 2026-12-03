@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain a changed case and branch when rewriting an if chain",
+			before:       "func f(n int) { if n == 1 { println(2) } else if n == 3 { println(4) } }",
+			after:        "func f(n int) { switch n { case 5: println(6); case 3: println(4) } }",
+			intermediate: "func f(n int) { switch n { case 1: println(2); case 3: println(4) } }",
+			kind:         "analyzer-qf1003",
+		},
+		{
 			name:         "retain an edited case value and body when tagging a switch",
 			before:       "func f(n int) { switch { case n == 1: println(2) } }",
 			after:        "func f(n int) { switch n { case 3: println(4) } }",

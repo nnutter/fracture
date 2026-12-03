@@ -1,6 +1,5 @@
 {
   "origin": "gopls quickfix at sample.go:#0-#121 (Replace with tagged switch). Settings {'analyses': {'QF1003': True}}.",
-  "difficulty": "2 (control flow and bindings for QF1003)",
   "findings": [
     {
       "kind": "analyzer-qf1003",
