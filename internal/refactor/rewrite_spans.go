@@ -3,6 +3,7 @@ package refactor
 import (
 	"go/ast"
 	"go/token"
+	"strings"
 )
 
 type syntaxSpan struct {
@@ -48,4 +49,26 @@ func replaceGap(c *syntaxContext, start, end, targetStart, targetEnd int) (sourc
 		return sourceEdit{}, false
 	}
 	return sourceEdit{start, end, string(target)}, true
+}
+
+// renderRetainedSpans places original text into target spans in target order.
+// A base span may move or occur more than once.
+func renderRetainedSpans(c *syntaxContext, target ast.Node, retained []retainedSpan) (string, bool) {
+	var result strings.Builder
+	start := c.afterOffset(target.Pos())
+	for _, span := range retained {
+		gap := c.after[start:c.afterOffset(span.after.start)]
+		if hasComment(gap) {
+			return "", false
+		}
+		result.Write(gap)
+		result.Write(c.before[c.offset(span.before.start):c.offset(span.before.end)])
+		start = c.afterOffset(span.after.end)
+	}
+	suffix := c.after[start:c.afterOffset(target.End())]
+	if hasComment(suffix) {
+		return "", false
+	}
+	result.Write(suffix)
+	return result.String(), true
 }

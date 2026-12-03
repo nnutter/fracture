@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain changed append operands when replaying a slice append loop",
+			before:       "func f(s, other []int) []int { var dst []int; for _, v := range s { dst = append(dst, v) }; return dst }",
+			after:        "func f(s, other []int) []int { var dst []int; other = append(other, other...); return dst }",
+			intermediate: "func f(s, other []int) []int { var dst []int; dst = append(dst, s...); return dst }",
+			kind:         "analyzer-s1011",
+		},
+		{
 			name:         "retain edited copy operands when replacing an indexed slice loop",
 			before:       "func f(s, other []int) []int { dst := make([]int, len(s)); for i, v := range s { dst[i] = v }; return dst }",
 			after:        "func f(s, other []int) []int { dst := make([]int, len(s)); copy(other, other); return dst }",

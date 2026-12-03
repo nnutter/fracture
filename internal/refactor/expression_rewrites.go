@@ -80,13 +80,14 @@ func replaceAroundSwappedOperands(c *syntaxContext, before, after ast.Node, args
 	start, end := c.offset(before.Pos()), c.offset(before.End())
 	firstStart, firstEnd := c.offset(args[0].Pos()), c.offset(args[0].End())
 	secondStart, secondEnd := c.offset(args[1].Pos()), c.offset(args[1].End())
-	prefix := c.after[c.afterOffset(after.Pos()):c.afterOffset(targetArgs[0].Pos())]
-	middle := c.after[c.afterOffset(targetArgs[0].End()):c.afterOffset(targetArgs[1].Pos())]
-	suffix := c.after[c.afterOffset(targetArgs[1].End()):c.afterOffset(after.End())]
-	if slices.ContainsFunc([][]byte{c.before[start:firstStart], c.before[firstEnd:secondStart], c.before[secondEnd:end], prefix, middle, suffix}, hasComment) {
+	if slices.ContainsFunc([][]byte{c.before[start:firstStart], c.before[firstEnd:secondStart], c.before[secondEnd:end]}, hasComment) {
 		return sourceRewrite{}, false
 	}
-	replacement := string(prefix) + string(c.before[secondStart:secondEnd]) + string(middle) + string(c.before[firstStart:firstEnd]) + string(suffix)
+	retained := []retainedSpan{retainNodes(args[1], targetArgs[0]), retainNodes(args[0], targetArgs[1])}
+	replacement, ok := renderRetainedSpans(c, after, retained)
+	if !ok {
+		return sourceRewrite{}, false
+	}
 	return sourceRewrite{edits: []sourceEdit{{start, end, replacement}}, finding: finding}, true
 }
 

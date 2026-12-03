@@ -26,7 +26,7 @@ func sliceLoopRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrite
 				// tokens with the original loop.
 				target = after.List[i]
 			}
-			if rewrite, ok := sliceCopyLoop(c, loop, before.List[i-1], target); ok {
+			if rewrite, ok := rewriteSliceLoop(c, loop, before.List[i-1], target); ok {
 				rewrites = append(rewrites, rewrite)
 			}
 		}
@@ -38,11 +38,21 @@ func sameStatementCount(before, after *ast.BlockStmt) bool {
 	return len(before.List) == len(after.List)
 }
 
-func sliceCopyLoop(c *syntaxContext, loop *ast.RangeStmt, prev, after ast.Stmt) (sourceRewrite, bool) {
-	stmt, ok := after.(*ast.ExprStmt)
-	if !ok {
+func rewriteSliceLoop(c *syntaxContext, loop *ast.RangeStmt, prev, after ast.Stmt) (sourceRewrite, bool) {
+	if after == nil {
 		return sourceRewrite{}, false
 	}
+	switch stmt := after.(type) {
+	case *ast.ExprStmt:
+		return sliceCopyLoop(c, loop, prev, stmt)
+	case *ast.AssignStmt:
+		return sliceAppendLoop(c, loop, prev, stmt)
+	default:
+		return sourceRewrite{}, false
+	}
+}
+
+func sliceCopyLoop(c *syntaxContext, loop *ast.RangeStmt, prev ast.Stmt, stmt *ast.ExprStmt) (sourceRewrite, bool) {
 	target := binaryCall(stmt.X)
 	switch {
 	case target == nil:
