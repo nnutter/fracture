@@ -20,8 +20,9 @@ import (
 // Change records a changed path, with source bytes for comparable Go files.
 // Other is set when the change includes edits outside those source bytes.
 type Change struct {
-	Source refactor.FileChange
-	Other  bool
+	Source  refactor.FileChange
+	Other   bool
+	AddedGo bool
 }
 
 // CommitSnapshot describes all changes in commit relative to its first parent.
@@ -189,6 +190,11 @@ func snapshotChange(repo *git.Repository, path string, before, after object.Tree
 		return Change{}, nil
 	}
 	change := Change{Source: refactor.FileChange{Path: path}, Other: true}
+	if isRegularGoAddition(path, before.Mode, after.Mode) {
+		source, err := readStagedBlob(repo, after.Hash)
+		change.Source.After, change.AddedGo = source, true
+		return change, err
+	}
 	if !isGoFile(path) || !isStagedFile(before.Mode) || !isStagedFile(after.Mode) || equalContent(before, after) {
 		return change, nil
 	}
@@ -227,6 +233,11 @@ func worktreeChange(repo *git.Repository, wt *git.Worktree, path string, before 
 
 func readWorktreeChange(repo *git.Repository, wt *git.Worktree, before object.TreeEntry, mode filemode.FileMode, status *git.FileStatus, change Change) (Change, error) {
 	path := change.Source.Path
+	if isRegularGoAddition(path, before.Mode, mode) {
+		source, err := readWorktreeFile(wt, path)
+		change.Source.After, change.AddedGo = source, true
+		return change, err
+	}
 	if mode == filemode.Symlink && sameMode(before, mode) {
 		return symlinkChange(repo, wt, before, change)
 	}
@@ -258,6 +269,17 @@ func readRegularWorktreeChange(repo *git.Repository, wt *git.Worktree, before ob
 		change.Other = !sameMode(before, mode)
 	}
 	return change, nil
+}
+
+func isRegularGoAddition(path string, before, after filemode.FileMode) bool {
+	switch {
+	case before != filemode.Empty:
+		return false
+	case after != filemode.Regular:
+		return false
+	default:
+		return isGoFile(path)
+	}
 }
 
 func sameMode(entry object.TreeEntry, mode filemode.FileMode) bool {

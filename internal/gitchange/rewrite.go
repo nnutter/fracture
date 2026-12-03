@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/go-git/go-git/v6/plumbing"
@@ -14,7 +15,7 @@ import (
 	"github.com/go-git/go-git/v6/plumbing/storer"
 )
 
-// RewriteTree writes a copy of the tree with the given replacements for regular files.
+// RewriteTree writes a copy of the tree with regular files replaced or added in existing directories.
 func RewriteTree(store storer.EncodedObjectStorer, tree *object.Tree, sources map[string][]byte) (plumbing.Hash, error) {
 	current := tree
 	for _, path := range slices.Sorted(maps.Keys(sources)) {
@@ -33,10 +34,14 @@ func RewriteTree(store storer.EncodedObjectStorer, tree *object.Tree, sources ma
 func replaceTreePath(store storer.EncodedObjectStorer, tree *object.Tree, path string, contents []byte) (plumbing.Hash, error) {
 	name, childPath, nested := strings.Cut(path, "/")
 	index := slices.IndexFunc(tree.Entries, func(entry object.TreeEntry) bool { return entry.Name == name })
-	if index < 0 {
-		return plumbing.ZeroHash, object.ErrEntryNotFound
-	}
 	entries := slices.Clone(tree.Entries)
+	if index < 0 {
+		if nested {
+			return plumbing.ZeroHash, object.ErrEntryNotFound
+		}
+		index = len(entries)
+		entries = append(entries, object.TreeEntry{Name: name, Mode: filemode.Regular})
+	}
 	entry := &entries[index]
 	var err error
 	if nested {
@@ -47,6 +52,7 @@ func replaceTreePath(store storer.EncodedObjectStorer, tree *object.Tree, path s
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
+	sort.Sort(object.TreeEntrySorter(entries))
 	next := object.Tree{Entries: entries}
 	encoded := store.NewEncodedObject()
 	if err := next.Encode(encoded); err != nil {

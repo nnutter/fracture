@@ -28,11 +28,18 @@ func (p Plan) Mixed() bool {
 // Build identifies supported refactorings and replays them on the base snapshot.
 func Build(ctx context.Context, changes []gitchange.Change) (Plan, error) {
 	plan := Plan{Sources: make(map[string][]byte)}
+	if err := replayFileExtractions(ctx, changes, &plan); err != nil {
+		return Plan{}, err
+	}
 	for _, change := range changes {
 		if err := ctx.Err(); err != nil {
 			return Plan{}, err
 		}
 		source := change.Source
+		relocated, moved := plan.Sources[source.Path]
+		if moved {
+			source.Before = relocated
+		}
 		intermediate, findings, err := refactor.Replay(source)
 		if err != nil {
 			return Plan{}, fmt.Errorf("analyze %q: %w", source.Path, err)
@@ -41,9 +48,18 @@ func Build(ctx context.Context, changes []gitchange.Change) (Plan, error) {
 			plan.Sources[source.Path] = intermediate
 			plan.Findings = append(plan.Findings, findings...)
 		}
-		if change.Other || !bytes.Equal(intermediate, source.After) {
+		if hasResidualChange(change, moved, intermediate) {
 			plan.Remaining = append(plan.Remaining, source.Path)
 		}
 	}
 	return plan, nil
+}
+
+func hasResidualChange(change gitchange.Change, moved bool, intermediate []byte) bool {
+	if moved {
+		if change.AddedGo {
+			return !bytes.Equal(intermediate, change.Source.After)
+		}
+	}
+	return change.Other || !bytes.Equal(intermediate, change.Source.After)
 }

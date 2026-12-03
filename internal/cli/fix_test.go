@@ -156,3 +156,28 @@ func TestFixPreservesSameLineEdits(t *testing.T) {
 		})
 	}
 }
+
+func TestFixMovesDeclarationAndPreservesItsEdit(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is required to update the branch")
+	}
+	repo, dir := newRepo(t)
+	const source, destination = "nested/z.go", "nested/a.go"
+	const prefix = "package sample\n\n"
+	const remaining = "func Other() int { return Value() }"
+	const original = "func Value() int { return 2 }"
+	const edited = "func Value() int { return 3 }"
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "nested"), 0o755))
+	write(t, repo, source, prefix+original+"\n\n"+remaining+"\n")
+	commit(t, repo, "Add sample")
+	write(t, repo, source, prefix+remaining+"\n")
+	write(t, repo, destination, prefix+edited+"\n")
+	commit(t, repo, "Move and edit value")
+
+	_, stderr, code := run(t, "fix", "--repo", dir)
+	require.Zero(t, code, stderr)
+	assert.Equal(t, prefix+remaining, runGit(t, dir, "show", "HEAD^:"+source))
+	assert.Equal(t, prefix+original, runGit(t, dir, "show", "HEAD^:"+destination))
+	assert.Equal(t, prefix+edited, runGit(t, dir, "show", "HEAD:"+destination))
+}
