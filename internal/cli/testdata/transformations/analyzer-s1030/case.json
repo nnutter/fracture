@@ -1,12 +1,14 @@
 {
-  "origin": "gopls quickfix at sample.go:#0-#100 (Simplify conversion). Settings {'analyses': {'S1030': True}}.",
-  "difficulty": "2 (typed rewrite from S1030)",
+  "origin": "gopls quickfix at sample.go:#0-#100 (Simplify conversion). Settings {'analyses': {'S1030': True}}. The value-buffer example is a synthetic companion to the captured pointer-buffer edit.",
   "findings": [
     {
       "kind": "analyzer-s1030",
-      "file": "sample.go",
+      "file": "value.go",
       "line": 5,
       "description": "Simplify conversion"
     }
+  ],
+  "remaining": [
+    "sample.go"
   ]
 }

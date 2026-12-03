@@ -33,6 +33,7 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		simplifySliceClip,
 		simplifySliceHigh,
 		simplifyStructConversion,
+		simplifyBufferString,
 		makeNanosecondsExplicit,
 		simplifyHeaderKey,
 		simplifyPromotedSelector,

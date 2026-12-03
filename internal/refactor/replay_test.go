@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain the buffer receiver when removing a byte-to-string conversion",
+			before:       "import \"bytes\"; func f(a, b bytes.Buffer) string { return string(a.Bytes()) }",
+			after:        "import \"bytes\"; func f(a, b bytes.Buffer) string { return b.String() }",
+			intermediate: "import \"bytes\"; func f(a, b bytes.Buffer) string { return a.String() }",
+			kind:         "analyzer-s1030",
+		},
+		{
 			name:         "retain the edited format and argument when using fmt.Errorf",
 			before:       "import (\"errors\"; \"fmt\"); func f(a, b int) error { return errors.New(fmt.Sprintf(\"old %d\", a)) }",
 			after:        "import \"fmt\"; func f(a, b int) error { return fmt.Errorf(\"new %d\", b) }",
