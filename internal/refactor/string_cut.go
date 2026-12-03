@@ -154,3 +154,39 @@ func replayStringCut(c *syntaxContext, before, after *ast.IfStmt, original, targ
 	kept := []retainedSpan{retainNodes(original.Args[0], target.Args[0]), retainNodes(original.Args[1], target.Args[1])}
 	return replaceAroundSpans(c, before.Pos(), before.Body.End(), targetBody, kept, finding)
 }
+
+func replaceStringPrefixGuard(c *syntaxContext, before, after *ast.IfStmt) (sourceRewrite, bool) {
+	init, call := cutAssignment(c, after, "CutPrefix", 2)
+	switch {
+	case init == nil:
+		return sourceRewrite{}, false
+	case call == nil:
+		return sourceRewrite{}, false
+	case before.Init != nil:
+		return sourceRewrite{}, false
+	case !returnsCutBindings(c.targetBindings(), after.Body, init.Lhs[:1]):
+		return sourceRewrite{}, false
+	}
+	guard := binaryCall(before.Cond)
+	if guard == nil || !isPrefixGuard(c.localBindings(), before.Body, guard) {
+		return sourceRewrite{}, false
+	}
+	finding := syntaxRewrite{c.path, posLine(c.afterPositions, after.Pos()), "stringscutprefix", "analyzer stringscutprefix"}
+	return replayStringCut(c, before, after, guard, call, finding)
+}
+
+func isPrefixGuard(bindings *localBindings, body *ast.BlockStmt, guard *ast.CallExpr) bool {
+	ret := finalReturnWithArity(body, 1)
+	switch {
+	case ret == nil:
+		return false
+	case !packageFunction(bindings, guard.Fun, "strings", "HasPrefix"):
+		return false
+	}
+	trim := binaryCall(ret.Results[0])
+	if trim == nil || !packageFunction(bindings, trim.Fun, "strings", "TrimPrefix") {
+		return false
+	}
+	return sameStableValue(&bindings.info, guard.Args[0], trim.Args[0]) &&
+		sameStableValue(&bindings.info, guard.Args[1], trim.Args[1])
+}

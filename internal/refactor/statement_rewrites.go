@@ -42,5 +42,8 @@ func matchStatement(c *syntaxContext, before, after ast.Stmt) (sourceRewrite, bo
 }
 
 func matchIfRewrite(c *syntaxContext, before, after *ast.IfStmt) (sourceRewrite, bool) {
-	return replaceStringIndexGuard(c, before, after)
+	if rewrite, ok := replaceStringIndexGuard(c, before, after); ok {
+		return rewrite, true
+	}
+	return replaceStringPrefixGuard(c, before, after)
 }

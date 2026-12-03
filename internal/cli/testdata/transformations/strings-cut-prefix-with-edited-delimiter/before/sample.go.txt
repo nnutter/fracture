@@ -1,0 +1,8 @@
+package sample
+
+import "strings"
+
+func Strip(value string) string {
+	if strings.HasPrefix(value, "x") { return strings.TrimPrefix(value, "x") }
+	return value
+}

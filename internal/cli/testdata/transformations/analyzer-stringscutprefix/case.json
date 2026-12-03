@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=CutPrefix 'sample.go:#0-#160'",
-  "difficulty": "2 (typed rewrite from stringscutprefix)",
   "findings": [
     {
       "kind": "stringscutprefix",

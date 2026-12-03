@@ -1,0 +1,13 @@
+{
+  "origin": "Apply the gopls CutPrefix quick fix, then edit the delimiter on the rewritten line.",
+  "role": "standalone",
+  "findings": [
+    {
+      "kind": "stringscutprefix",
+      "file": "sample.go",
+      "line": 6,
+      "description": "analyzer stringscutprefix"
+    }
+  ],
+  "remaining": ["sample.go"]
+}
