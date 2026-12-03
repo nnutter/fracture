@@ -37,6 +37,22 @@ func renameIdentifier(c *syntaxContext, id *ast.Ident, name string) sourceEdit {
 	return sourceEdit{c.offset(id.Pos()), c.offset(id.End()), name}
 }
 
+func packageRenameAvailable(c *syntaxContext, from, to string) bool {
+	base, target := c.localBindings(), c.targetBindings()
+	switch {
+	case base.pkg == nil:
+		return false
+	case target.pkg == nil:
+		return false
+	case types.Universe.Lookup(to) != nil:
+		return false
+	case base.pkg.Scope().Lookup(to) != nil:
+		return false
+	default:
+		return target.pkg.Scope().Lookup(from) == nil
+	}
+}
+
 func renameInSibling(c *syntaxContext, before, after string) bool {
 	if c.baseSiblingReference == nil {
 		return false

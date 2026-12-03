@@ -3,7 +3,6 @@ package refactor
 import (
 	"bytes"
 	"go/ast"
-	"go/types"
 )
 
 func renamedFunctions(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
@@ -28,17 +27,7 @@ func renameFunction(c *syntaxContext, before, after *ast.FuncDecl) (sourceRewrit
 	case !sameFunctionSignature(c, before, after):
 		return sourceRewrite{}, false
 	}
-	base, target := c.localBindings(), c.targetBindings()
-	switch {
-	case base.pkg == nil:
-		return sourceRewrite{}, false
-	case target.pkg == nil:
-		return sourceRewrite{}, false
-	case types.Universe.Lookup(to.Name) != nil:
-		return sourceRewrite{}, false
-	case base.pkg.Scope().Lookup(to.Name) != nil:
-		return sourceRewrite{}, false
-	case target.pkg.Scope().Lookup(from.Name) != nil:
+	if !packageRenameAvailable(c, from.Name, to.Name) {
 		return sourceRewrite{}, false
 	}
 	return replayFunctionRename(c, before, after)
@@ -60,15 +49,15 @@ func replayFunctionRename(c *syntaxContext, before, after *ast.FuncDecl) (source
 	from, to := before.Name, after.Name
 	bindings := c.localBindings()
 	oldObject := bindings.info.Defs[from]
-	edits, ok := bindingRenameEdits(c, oldObject, c.targetBindings().info.Defs[to])
+	edits, ok := declaredRenameEdits(c, from, to)
 	switch {
 	case !ok:
 		return sourceRewrite{}, false
-	case len(edits) == 0 && !c.sameNode(before.Body, after.Body):
+	case len(edits) == 1 && !c.sameNode(before.Body, after.Body):
 		return sourceRewrite{}, false
 	case renameWouldCapture(bindings, oldObject, to.Name):
 		return sourceRewrite{}, false
 	}
 	finding := syntaxRewrite{c.path, posLine(c.afterPositions, to.Pos()), "rename-function", "rename function"}
-	return sourceRewrite{edits: append(edits, renameIdentifier(c, from, to.Name)), finding: finding}, true
+	return sourceRewrite{edits: edits, finding: finding}, true
 }

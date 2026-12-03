@@ -127,6 +127,15 @@ func TestFixPreservesSameLineEdits(t *testing.T) {
 				"func Value() int { return value(2) }",
 		},
 		{
+			name: "type_rename",
+			before: "type point struct{ x int }\n" +
+				"func X() int { return point{x: 2}.x }",
+			intermediate: "type coordinate struct{ x int }\n" +
+				"func X() int { return coordinate{x: 2}.x }",
+			after: "type coordinate struct{ x int }\n" +
+				"func X() int { return coordinate{x: 3}.x }",
+		},
+		{
 			name:         "slice_lower_bound",
 			before:       "func Tail(values []int) []int { return values[2:len(values)] }",
 			intermediate: "func Tail(values []int) []int { return values[2:] }",

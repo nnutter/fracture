@@ -243,6 +243,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 		invertedIfs,
 		labelRenames,
 		renamedFields,
+		renamedTypes,
 		renamedInterfaceMethods,
 		renamedFunctions,
 		compositeKeys,
