@@ -1,12 +1,11 @@
 {
   "origin": "gopls codeaction -exec -w -kind=refactor.rewrite.removeUnusedParam 'sample.go:#38-#44'",
-  "difficulty": "3 (signature and callers)",
   "findings": [
     {
-      "kind": "remove-unused-parameter",
+      "kind": "unusedparams",
       "file": "sample.go",
       "line": 3,
-      "description": "remove unused parameter"
+      "description": "analyzer unusedparams"
     }
   ]
 }

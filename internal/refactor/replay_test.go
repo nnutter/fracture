@@ -234,6 +234,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			kind:         refactor.KindExtractVariable,
 		},
 		{
+			name:         "remove an argument next to a same-line value edit",
+			before:       "func count(n int, unused bool) int { return n + 1 }; var value = count(1, true)",
+			after:        "func count(n int) int { return n + 1 }; var value = count(2)",
+			intermediate: "func count(n int) int { return n + 1 }; var value = count(1)",
+			kind:         "unusedparams",
+		},
+		{
 			name:         "reorder arguments around a same-line value edit",
 			before:       "func label(n int, prefix string) string { return prefix + string(rune(n)) }; var example = label(65, \"x\")",
 			after:        "func label(prefix string, n int) string { return prefix + string(rune(n)) }; var example = label(\"x\", 66)",

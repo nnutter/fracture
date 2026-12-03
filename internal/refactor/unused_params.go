@@ -7,7 +7,7 @@ import (
 	"slices"
 )
 
-func unusedParameters(c *syntaxContext, _ []alignedToken) []sourceRewrite {
+func unusedParameters(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
 	targets := collectFuncs(c.afterFile)
 	var rewrites []sourceRewrite
 	for name, fn := range collectFuncs(c.file) {
@@ -15,14 +15,14 @@ func unusedParameters(c *syntaxContext, _ []alignedToken) []sourceRewrite {
 		if after == nil || !privateFunction(c, fn) {
 			continue
 		}
-		if rewrite, ok := removeUnusedParameter(c, fn, after); ok {
+		if rewrite, ok := removeUnusedParameter(c, aligned, fn, after); ok {
 			rewrites = append(rewrites, rewrite)
 		}
 	}
 	return rewrites
 }
 
-func removeUnusedParameter(c *syntaxContext, before, after *ast.FuncDecl) (sourceRewrite, bool) {
+func removeUnusedParameter(c *syntaxContext, aligned []alignedToken, before, after *ast.FuncDecl) (sourceRewrite, bool) {
 	base, baseOK := namedParameters(before)
 	target, targetOK := namedParameters(after)
 	switch {
@@ -41,7 +41,7 @@ func removeUnusedParameter(c *syntaxContext, before, after *ast.FuncDecl) (sourc
 	if !ok {
 		return sourceRewrite{}, false
 	}
-	edits, ok := removeCallArguments(c, before, len(base), index)
+	edits, ok := removeCallArguments(c, aligned, before, after, len(base), index)
 	if !ok {
 		return sourceRewrite{}, false
 	}
@@ -110,25 +110,23 @@ func removeParameterEdit(c *syntaxContext, fields *ast.FieldList, param namedPar
 	return deletePlainSpan(c, start, end)
 }
 
-func removeCallArguments(c *syntaxContext, fn *ast.FuncDecl, arity, index int) ([]sourceEdit, bool) {
-	bindings := c.localBindings()
-	object := bindings.info.Defs[fn.Name]
-	if object == nil {
+func removeCallArguments(c *syntaxContext, aligned []alignedToken, before, after *ast.FuncDecl, arity, index int) ([]sourceEdit, bool) {
+	calls, ok := signatureCalls(c, aligned, before, after)
+	if !ok {
 		return nil, false
 	}
 	var edits []sourceEdit
-	for node := range ast.Preorder(c.file) {
-		call, ok := node.(*ast.CallExpr)
-		if !ok || !identifierUses(bindings, call.Fun, object) {
-			continue
+	for _, call := range calls {
+		if !fixedArity(call.target, arity-1) {
+			return nil, false
 		}
-		edit, ok := removeCallArgument(c, call, arity, index)
+		edit, ok := removeCallArgument(c, call.base, arity, index)
 		if !ok {
 			return nil, false
 		}
 		edits = append(edits, edit)
 	}
-	return edits, len(edits) == countUses(bindings, object)
+	return edits, true
 }
 
 func removeCallArgument(c *syntaxContext, call *ast.CallExpr, arity, index int) (sourceEdit, bool) {

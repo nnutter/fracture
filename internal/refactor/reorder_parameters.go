@@ -2,7 +2,6 @@ package refactor
 
 import (
 	"go/ast"
-	"go/types"
 	"slices"
 )
 
@@ -101,41 +100,23 @@ func singleParameterFields(fields ...*ast.Field) bool {
 }
 
 func reorderCallEdits(c *syntaxContext, aligned []alignedToken, before, after *ast.FuncDecl, order []int) ([]sourceEdit, bool) {
-	base, target := c.localBindings(), c.targetBindings()
-	object, renamed := base.info.Defs[before.Name], target.info.Defs[after.Name]
-	switch {
-	case object == nil:
-		return nil, false
-	case renamed == nil:
+	calls, ok := signatureCalls(c, aligned, before, after)
+	if !ok {
 		return nil, false
 	}
 	var edits []sourceEdit
-	var matched int
-	for call, updated := range alignedNodes[*ast.CallExpr](c, aligned) {
-		if !identifierUses(base, call.Fun, object) {
-			continue
-		}
-		next, ok := reorderCallArguments(c, call, updated, renamed, order)
+	for _, call := range calls {
+		next, ok := reorderCallArguments(c, call.base, call.target, order)
 		if !ok {
 			return nil, false
 		}
 		edits = append(edits, next...)
-		matched++
 	}
-	switch {
-	case matched != countUses(base, object):
-		return nil, false
-	case matched != countUses(target, renamed):
-		return nil, false
-	default:
-		return edits, plainReorderedSlots(c, edits)
-	}
+	return edits, plainReorderedSlots(c, edits)
 }
 
-func reorderCallArguments(c *syntaxContext, call, updated *ast.CallExpr, renamed types.Object, order []int) ([]sourceEdit, bool) {
+func reorderCallArguments(c *syntaxContext, call, updated *ast.CallExpr, order []int) ([]sourceEdit, bool) {
 	switch {
-	case !identifierUses(c.targetBindings(), updated.Fun, renamed):
-		return nil, false
 	case !fixedArity(call, len(order)) || !fixedArity(updated, len(order)):
 		return nil, false
 	case !matchesReorderedArguments(c, call.Args, updated.Args, order):
