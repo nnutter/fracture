@@ -228,6 +228,7 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 		comparisonSwaps,
 		unreachableReturns,
 		returnExtractions,
+		extractedHelpers,
 		repeatedExtractions,
 		newExpressions,
 		unusedFunctions,
