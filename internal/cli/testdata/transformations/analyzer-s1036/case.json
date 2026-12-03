@@ -1,6 +1,5 @@
 {
   "origin": "gopls quickfix at sample.go:#0-#136 (Simplify map access). Settings {'analyses': {'S1036': True}}.",
-  "difficulty": "2 (control flow and bindings for s1036)",
   "findings": [
     {
       "kind": "analyzer-s1036",

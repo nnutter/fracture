@@ -2,6 +2,7 @@ package refactor
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 )
@@ -82,4 +83,74 @@ func sameMapLookup(bindings *localBindings, lookup *ast.IndexExpr, operand, key 
 	return sameStableValue(info, lookup.X, operand) &&
 		sameStableValue(info, lookup.Index, key) &&
 		types.Identical(types.Default(info.TypeOf(lookup.Index)), types.Default(info.TypeOf(key)))
+}
+
+func removeMapIncrementGuard(c *syntaxContext, guard *ast.IfStmt, after ast.Stmt) (sourceRewrite, bool) {
+	target, ok := after.(*ast.IncDecStmt)
+	switch {
+	case !ok:
+		return sourceRewrite{}, false
+	case target.Tok != token.INC:
+		return sourceRewrite{}, false
+	}
+	bindings := c.localBindings()
+	lookup := guardedMapLookup(bindings, guard)
+	increment := guardedMapIncrement(bindings, guard, lookup)
+	if increment == nil {
+		return sourceRewrite{}, false
+	}
+	index, ok := target.X.(*ast.IndexExpr)
+	switch {
+	case !ok:
+		return sourceRewrite{}, false
+	case mapType(c.targetBindings(), index.X) == nil:
+		return sourceRewrite{}, false
+	}
+	finding := syntaxRewrite{c.path, posLine(c.afterPositions, after.Pos()), "analyzer-s1036", "Simplify map access"}
+	retained := []retainedSpan{retainNodes(increment.X, target.X)}
+	return replaceAroundSpans(c, guard.Pos(), guard.End(), after, retained, finding)
+}
+
+func guardedMapIncrement(bindings *localBindings, guard *ast.IfStmt, lookup *ast.IndexExpr) *ast.IncDecStmt {
+	otherwise, ok := guard.Else.(*ast.BlockStmt)
+	switch {
+	case lookup == nil:
+		return nil
+	case !ok:
+		return nil
+	case len(guard.Body.List) != 1:
+		return nil
+	case len(otherwise.List) != 1:
+		return nil
+	}
+	increment, ok := guard.Body.List[0].(*ast.IncDecStmt)
+	switch {
+	case !ok:
+		return nil
+	case increment.Tok != token.INC:
+		return nil
+	case !matchesGuardedIndex(bindings, lookup, increment.X):
+		return nil
+	}
+	if !setsGuardedIndexToOne(bindings, lookup, otherwise.List[0]) {
+		return nil
+	}
+	return increment
+}
+
+func setsGuardedIndexToOne(bindings *localBindings, lookup *ast.IndexExpr, stmt ast.Stmt) bool {
+	first := scalarAssignment(stmt, token.ASSIGN)
+	switch {
+	case first == nil:
+		return false
+	case !matchesGuardedIndex(bindings, lookup, first.Lhs[0]):
+		return false
+	}
+	value := bindings.info.Types[first.Rhs[0]].Value
+	return value != nil && constant.Compare(value, token.EQL, constant.MakeInt64(1))
+}
+
+func matchesGuardedIndex(bindings *localBindings, lookup *ast.IndexExpr, expr ast.Expr) bool {
+	index, ok := ast.Unparen(expr).(*ast.IndexExpr)
+	return ok && sameMapLookup(bindings, lookup, index.X, index.Index)
 }

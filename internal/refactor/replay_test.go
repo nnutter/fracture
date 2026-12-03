@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain a changed map and index when removing a map increment guard",
+			before:       "func f(a, b map[string]int, x, y string) { if _, ok := a[x]; ok { a[x]++ } else { a[x] = 1 } }",
+			after:        "func f(a, b map[string]int, x, y string) { b[y]++ }",
+			intermediate: "func f(a, b map[string]int, x, y string) { a[x]++ }",
+			kind:         "analyzer-s1036",
+		},
+		{
 			name:         "retain an edited type switch operand and return expression",
 			before:       "func f(a, b any) int { switch a.(type) { case int: return a.(int) + 1 }; return 0 }",
 			after:        "func f(a, b any) int { switch a := b.(type) { case int: return a + 2 }; return 3 }",
