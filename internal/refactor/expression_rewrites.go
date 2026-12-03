@@ -31,6 +31,7 @@ func expressionRewrites(c *syntaxContext, aligned []alignedToken) []sourceRewrit
 		simplifyReflectTypeFor,
 		simplifyReflectTypeAssert,
 		simplifySliceClip,
+		replaceSliceSort,
 		simplifySliceHigh,
 		simplifyStructConversion,
 		simplifyBufferString,

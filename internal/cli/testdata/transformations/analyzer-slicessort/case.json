@@ -1,6 +1,5 @@
 {
   "origin": "gopls codeaction -exec -w -kind=quickfix -title=slices.Sort 'sample.go:#0-#131'",
-  "difficulty": "2 (typed rewrite from slicessort)",
   "findings": [
     {
       "kind": "slicessort",
