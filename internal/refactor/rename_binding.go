@@ -1,0 +1,38 @@
+package refactor
+
+import (
+	"go/ast"
+	"go/types"
+)
+
+// bindingRenameEdits replays the original occurrences of one binding. The
+// target binding must account for the same number of references.
+func bindingRenameEdits(c *syntaxContext, before, after types.Object) ([]sourceEdit, bool) {
+	switch {
+	case before == nil:
+		return nil, false
+	case after == nil:
+		return nil, false
+	case before.Name() == after.Name():
+		return nil, false
+	}
+	var edits []sourceEdit
+	for id, object := range c.localBindings().info.Uses {
+		if object == before {
+			edits = append(edits, renameIdentifier(c, id, after.Name()))
+		}
+	}
+	return edits, len(edits) == countUses(c.targetBindings(), after)
+}
+
+func renameIdentifier(c *syntaxContext, id *ast.Ident, name string) sourceEdit {
+	return sourceEdit{c.offset(id.Pos()), c.offset(id.End()), name}
+}
+
+func renameInSibling(c *syntaxContext, before, after string) bool {
+	if c.baseSiblingReference == nil {
+		return false
+	}
+	pkg := c.file.Name.Name
+	return c.baseSiblingReference(pkg, before) || c.baseSiblingReference(pkg, after)
+}

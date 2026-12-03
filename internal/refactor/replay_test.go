@@ -234,6 +234,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 			kind:         refactor.KindExtractVariable,
 		},
 		{
+			name:         "rename only bound field keys and selectors",
+			before:       "type point struct{ old int }; type other struct{ old int }; var value = point{old: 1}.old + other{old: 2}.old",
+			after:        "type point struct{ x int }; type other struct{ old int }; var value = point{x: 3}.x + other{old: 2}.old",
+			intermediate: "type point struct{ x int }; type other struct{ old int }; var value = point{x: 1}.x + other{old: 2}.old",
+			kind:         "rename-field",
+		},
+		{
 			name:         "remove an argument next to a same-line value edit",
 			before:       "func count(n int, unused bool) int { return n + 1 }; var value = count(1, true)",
 			after:        "func count(n int) int { return n + 1 }; var value = count(2)",

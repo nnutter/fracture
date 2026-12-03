@@ -1,6 +1,5 @@
 {
   "origin": "gopls rename -w 'sample.go:#35' x",
-  "difficulty": "2 (type and selector references)",
   "findings": [
     {
       "kind": "rename-field",

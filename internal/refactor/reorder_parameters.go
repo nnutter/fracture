@@ -82,7 +82,7 @@ func reorderParameterEdits(c *syntaxContext, base, target []namedParameter, orde
 			continue
 		}
 		a, b := base[slot].field, base[original].field
-		if !singleParameterFields(a, b, target[slot].field) {
+		if !singleNamedFields(a, b, target[slot].field) {
 			return nil, false
 		}
 		edits = append(edits, replaceListSlot(c, a, b))
@@ -90,7 +90,7 @@ func reorderParameterEdits(c *syntaxContext, base, target []namedParameter, orde
 	return edits, plainReorderedSlots(c, edits)
 }
 
-func singleParameterFields(fields ...*ast.Field) bool {
+func singleNamedFields(fields ...*ast.Field) bool {
 	for _, field := range fields {
 		if len(field.Names) != 1 {
 			return false
