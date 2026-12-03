@@ -18,6 +18,14 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain a changed range limit and body when replacing an integer loop",
+			before:       "func f(n, m int) { for i := 0; i < n; i++ { println(i, 1) } }",
+			after:        "func f(n, m int) { for i := range m { println(i, 2) } }",
+			intermediate: "func f(n, m int) { for i := range n { println(i, 1) } }",
+			kind:         "rangeint",
+			goVersion:    "go1.22",
+		},
+		{
 			name:         "retain the writer and format arguments when converting to Fprintf",
 			before:       "import (\"fmt\"; \"io\"); func f(a, b io.Writer) { a.Write([]byte(fmt.Sprintf(\"n=%d\", 1))) }",
 			after:        "import (\"fmt\"; \"io\"); func f(a, b io.Writer) { fmt.Fprintf(b, \"m=%d\", 2) }",
