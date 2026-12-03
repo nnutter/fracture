@@ -18,6 +18,13 @@ func TestReplayPreservesSameLineChanges(t *testing.T) {
 		goVersion                         string
 	}{
 		{
+			name:         "retain the edited duration when replacing a timer receive",
+			before:       "import \"time\"; func f(a, b time.Duration) { select { case <-time.After(a): } }",
+			after:        "import \"time\"; func f(a, b time.Duration) { time.Sleep(b) }",
+			intermediate: "import \"time\"; func f(a, b time.Duration) { time.Sleep(a) }",
+			kind:         "analyzer-s1037",
+		},
+		{
 			name:         "retain a changed map and index when removing a map increment guard",
 			before:       "func f(a, b map[string]int, x, y string) { if _, ok := a[x]; ok { a[x]++ } else { a[x] = 1 } }",
 			after:        "func f(a, b map[string]int, x, y string) { b[y]++ }",

@@ -31,6 +31,8 @@ func matchStatement(c *syntaxContext, before, after ast.Stmt) (sourceRewrite, bo
 			return removeMapIncrementGuard(c, stmt, after)
 		}
 		return removeDeleteGuard(c, stmt, after)
+	case *ast.SelectStmt, *ast.ExprStmt:
+		return replaceTimerReceive(c, stmt, after)
 	default:
 		return sourceRewrite{}, false
 	}
