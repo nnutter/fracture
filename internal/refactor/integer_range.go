@@ -5,7 +5,6 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
-	"slices"
 )
 
 func integerRanges(c *syntaxContext, aligned []alignedToken) []sourceRewrite {
@@ -55,7 +54,7 @@ func integerLoopBound(c *syntaxContext, loop *ast.ForStmt, initial *ast.AssignSt
 	if condition == nil {
 		return nil
 	}
-	if !stableIntegerBound(c, condition.Y) || loopVariableMayChange(c.localBindings(), loop.Body, index) {
+	if !stableIntegerBound(c, condition.Y) || variableMayChange(c.localBindings(), loop.Body, index) {
 		return nil
 	}
 	return condition.Y
@@ -116,7 +115,7 @@ func stableIntegerBound(c *syntaxContext, bound ast.Expr) bool {
 	if variable == nil {
 		return false
 	}
-	return !loopVariableMayChange(bindings, c.file, variable)
+	return !variableMayChange(bindings, c.file, variable)
 }
 
 // A comparison can convert an untyped constant to int. Range must
@@ -127,31 +126,4 @@ func constantRangeHasIntIndex(c *syntaxContext, bound ast.Expr) bool {
 		return false
 	}
 	return types.Identical(types.Default(info.TypeOf(bound)), types.Typ[types.Int])
-}
-
-// An integer range evaluates its bound once and controls the next index
-// independently of assignments made by the loop body.
-func loopVariableMayChange(bindings *localBindings, tree ast.Node, variable types.Object) bool {
-	uses := func(expr ast.Expr) bool { return identifierUses(bindings, ast.Unparen(expr), variable) }
-	for node := range ast.Preorder(tree) {
-		if loopMutation(node, uses) {
-			return true
-		}
-	}
-	return false
-}
-
-func loopMutation(node ast.Node, uses func(ast.Expr) bool) bool {
-	switch expr := node.(type) {
-	case *ast.AssignStmt:
-		return slices.ContainsFunc(expr.Lhs, uses)
-	case *ast.IncDecStmt:
-		return uses(expr.X)
-	case *ast.UnaryExpr:
-		return expr.Op == token.AND && uses(expr.X)
-	case *ast.RangeStmt:
-		return uses(expr.Key) || uses(expr.Value)
-	default:
-		return false
-	}
 }

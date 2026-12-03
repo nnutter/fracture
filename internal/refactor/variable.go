@@ -3,6 +3,8 @@ package refactor
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
+	"slices"
 )
 
 // indexExprCounts counts non-trivial sub-expression shapes in one function.
@@ -166,4 +168,30 @@ func firstExprPos(fn *ast.FuncDecl, target uint64) token.Pos {
 		return true
 	})
 	return found
+}
+
+// Address-taking can let code outside the tree change the variable.
+func variableMayChange(bindings *localBindings, tree ast.Node, variable types.Object) bool {
+	uses := func(expr ast.Expr) bool { return identifierUses(bindings, ast.Unparen(expr), variable) }
+	for node := range ast.Preorder(tree) {
+		if mutatesVariable(node, uses) {
+			return true
+		}
+	}
+	return false
+}
+
+func mutatesVariable(node ast.Node, uses func(ast.Expr) bool) bool {
+	switch expr := node.(type) {
+	case *ast.AssignStmt:
+		return slices.ContainsFunc(expr.Lhs, uses)
+	case *ast.IncDecStmt:
+		return uses(expr.X)
+	case *ast.UnaryExpr:
+		return expr.Op == token.AND && uses(expr.X)
+	case *ast.RangeStmt:
+		return uses(expr.Key) || uses(expr.Value)
+	default:
+		return false
+	}
 }

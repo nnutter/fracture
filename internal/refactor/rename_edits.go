@@ -157,6 +157,8 @@ func typeCheckFile(file *ast.File, fset *token.FileSet, importer types.Importer)
 		Types:      make(map[ast.Expr]types.TypeAndValue),
 		Instances:  make(map[*ast.Ident]types.Instance),
 		Selections: make(map[*ast.SelectorExpr]*types.Selection),
+		Scopes:     make(map[ast.Node]*types.Scope),
+		Implicits:  make(map[ast.Node]types.Object),
 	}
 	// This file may reference imports or other files in its package. Retain
 	// partial type information and require every edited name to resolve.
