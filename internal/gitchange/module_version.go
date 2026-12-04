@@ -23,7 +23,7 @@ func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) e
 	for i := range changes {
 		change := &changes[i]
 		source := &change.Source
-		if len(source.Before) == 0 {
+		if len(source.Before)+len(source.After) == 0 {
 			continue
 		}
 		dir := path.Dir(source.Path)
@@ -38,23 +38,46 @@ func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) e
 			})}
 			packages[dir] = pkg
 		}
-		if change.DeletedGo {
-			change.CanMovePackageTo = func(destination string) bool {
-				return canMovePackage(repo, base, source.Path, destination, pkg.module)
-			}
-		}
-		source.ModuleGoVersion = pkg.module.version
-		source.BaseImport = func(importPath string) []refactor.PackageFile {
-			return baseImportFiles(repo, base, pkg.module, importPath)
-		}
-		source.BasePackage = pkg.load
-		source.BaseDeclares = pkg.names.declares
-		filename := path.Base(source.Path)
-		source.BaseSiblingReference = func(packageName, name string) bool {
-			return pkg.names.siblingReference(filename, packageName, name)
-		}
+		setImportContext(repo, base, change, pkg.module)
+		setFileContext(repo, base, source, pkg.module, pkg.names, pkg.load)
 	}
 	return nil
+}
+
+func setImportContext(repo *git.Repository, base *object.Tree, change *Change, module baseModule) {
+	if module.path == "" {
+		return
+	}
+	dir := path.Dir(change.Source.Path)
+	if dir == module.dir {
+		change.ImportPath = module.path
+	} else if relative, ok := repositoryRelativePath(module.dir, dir); ok {
+		change.ImportPath = path.Join(module.path, relative)
+	}
+	if change.ImportPath == "" {
+		return
+	}
+	change.BaseImporters = sync.OnceValues(func() ([]string, bool) {
+		return baseImporters(repo, base, change.ImportPath)
+	})
+	if change.DeletedGo {
+		change.CanMovePackageTo = func(destination string) bool {
+			return canMovePackage(base, change.Source.Path, destination)
+		}
+	}
+}
+
+func setFileContext(repo *git.Repository, base *object.Tree, source *refactor.FileChange, module baseModule, names basePackageNames, load func() []refactor.PackageFile) {
+	source.ModuleGoVersion = module.version
+	source.BaseImport = func(importPath string) []refactor.PackageFile {
+		return baseImportFiles(repo, base, module, importPath)
+	}
+	source.BasePackage = load
+	source.BaseDeclares = names.declares
+	filename := path.Base(source.Path)
+	source.BaseSiblingReference = func(packageName, name string) bool {
+		return names.siblingReference(filename, packageName, name)
+	}
 }
 
 type baseModule struct {

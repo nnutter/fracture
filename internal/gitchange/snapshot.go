@@ -25,6 +25,8 @@ type Change struct {
 	AddedGo          bool
 	DeletedGo        bool
 	CanMovePackageTo func(string) bool
+	ImportPath       string
+	BaseImporters    func() ([]string, bool)
 }
 
 // CommitSnapshot describes all changes in commit relative to its first parent.

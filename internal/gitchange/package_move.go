@@ -14,17 +14,9 @@ import (
 	"github.com/go-git/go-git/v6/plumbing/object"
 )
 
-// A package rename can move the whole directory only if the old directory
-// contains just the moved file and no base imports point at it.
-func canMovePackage(repo *git.Repository, base *object.Tree, source, destination string, module baseModule) bool {
+// A package rename moves a directory containing only the relocated file.
+func canMovePackage(base *object.Tree, source, destination string) bool {
 	dir := path.Dir(source)
-	relative, ok := repositoryRelativePath(module.dir, dir)
-	switch {
-	case module.path == "":
-		return false
-	case !ok:
-		return false
-	}
 	target, err := treeEntry(base, path.Dir(destination))
 	switch {
 	case err != nil:
@@ -41,7 +33,7 @@ func canMovePackage(repo *git.Repository, base *object.Tree, source, destination
 	case tree.Entries[0].Name != path.Base(source):
 		return false
 	}
-	return !importsPackage(repo, base, path.Join(module.path, relative))
+	return true
 }
 
 func repositoryRelativePath(root, dir string) (string, bool) {
@@ -51,44 +43,49 @@ func repositoryRelativePath(root, dir string) (string, bool) {
 	return strings.CutPrefix(dir, root+"/")
 }
 
-func importsPackage(repo *git.Repository, base *object.Tree, importPath string) bool {
+func baseImporters(repo *git.Repository, base *object.Tree, importPath string) ([]string, bool) {
 	files := base.Files()
 	defer files.Close()
+	var paths []string
 	for {
 		file, err := files.Next()
 		switch {
 		case errors.Is(err, io.EOF):
-			return false
+			return paths, true
 		case err != nil:
-			return true
+			return nil, false
 		case !isGoFile(file.Name):
 			continue
 		case !isStagedFile(file.Mode):
 			continue
 		}
 		source, err := readStagedBlob(repo, file.Hash)
-		switch {
-		case err != nil:
-			return true
-		case importsPath(file.Name, source, importPath):
-			return true
+		if err != nil {
+			return nil, false
+		}
+		imports, ok := importsPath(file.Name, source, importPath)
+		if !ok {
+			return nil, false
+		}
+		if imports {
+			paths = append(paths, file.Name)
 		}
 	}
 }
 
-func importsPath(name string, source []byte, importPath string) bool {
+func importsPath(name string, source []byte, importPath string) (bool, bool) {
 	file, err := parser.ParseFile(token.NewFileSet(), name, source, parser.ImportsOnly|parser.SkipObjectResolution)
 	if err != nil {
-		return true
+		return false, false
 	}
 	for _, spec := range file.Imports {
 		actual, err := strconv.Unquote(spec.Path.Value)
 		switch {
 		case err != nil:
-			return true
+			return false, false
 		case actual == importPath:
-			return true
+			return true, true
 		}
 	}
-	return false
+	return false, true
 }
