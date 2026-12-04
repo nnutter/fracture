@@ -2,10 +2,10 @@
 // Both package paths name the same hk-config version, and that version must
 // target the hk pin in mise.toml. Use the latest published hk-config release.
 amends
-  "package://github.com/nnutter/hk-config/releases/download/v2.15.0-2/hk-config@2.15.0-2#/Config.pkl"
+  "package://github.com/nnutter/hk-config/releases/download/v2.15.0-3/hk-config@2.15.0-3#/Config.pkl"
 
 import
-  "package://github.com/nnutter/hk-config/releases/download/v2.15.0-2/hk-config@2.15.0-2#/Hooks.pkl"
+  "package://github.com/nnutter/hk-config/releases/download/v2.15.0-3/hk-config@2.15.0-3#/Hooks.pkl"
   as Hooks
 
 fail_fast = false
@@ -15,4 +15,18 @@ fail_fast = false
 // run in the order their edits must land, and every step that only reads waits
 // for the last fixer, so the readers run together. `check` sets no order.
 // The shell group checks the scripts/upgrade-tools helper.
-hooks = Hooks.all(List("go", "toml", "yaml", "shell"))
+// This repository is fracture itself, so the pre-commit fracture step runs
+// the local source with `go run .` instead of a `fracture` binary on PATH.
+hooks = (Hooks.all(List("go", "toml", "yaml", "shell"))) {
+  ["pre-commit"] {
+    steps {
+      ["fracture_check"] {
+        check {
+          command {
+            argv = List("go", "run", ".", "check", "--staged")
+          }
+        }
+      }
+    }
+  }
+}
