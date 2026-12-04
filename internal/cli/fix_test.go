@@ -230,3 +230,43 @@ func TestFixRenamesPackageAndPreservesClauseComment(t *testing.T) {
 	assert.Equal(t, "package renamed // original"+body, runGit(t, dir, "show", "HEAD^:"+newPath))
 	assert.Equal(t, "package renamed // edited"+body, runGit(t, dir, "show", "HEAD:"+newPath))
 }
+
+func TestFixPreservesArgumentEditWhenMovingDeclaration(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is required to update the branch")
+	}
+
+	repo, dir := newRepo(t)
+	const source, destination, caller = "src/value.go", "dest/value.go", "caller/caller.go"
+	const moved = "func Double(n int) int { return n * 2 }"
+	const retained = "func Retained() int { return 5 }"
+	const originalCaller = "package caller\n\nimport \"example.com/sample/src\"\n\n" +
+		"func Value() int { return src.Double(2) }"
+	const replayedCaller = "package caller\n\nimport \"example.com/sample/dest\"\n\n" +
+		"func Value() int { return dest.Double(2) }"
+	const editedCaller = "package caller\n\nimport \"example.com/sample/dest\"\n\n" +
+		"func Value() int { return dest.Double(3) }"
+
+	write(t, repo, "go.mod", "module example.com/sample\n\ngo 1.27\n")
+	write(t, repo, source, "package src\n\n"+retained+"\n\n"+moved+"\n")
+	write(t, repo, destination, "package dest\n")
+	write(t, repo, caller, originalCaller+"\n")
+	write(t, repo, "other/other.go", "package other\n\nimport \"example.com/sample/src\"\n\n"+
+		"func Other() int { return src.Retained() }\n")
+	commit(t, repo, "Add packages")
+
+	write(t, repo, source, "package src\n\n"+retained+"\n")
+	write(t, repo, destination, "package dest\n\n"+moved+"\n")
+	write(t, repo, caller, editedCaller+"\n")
+	commit(t, repo, "Move declaration and change argument")
+	originalTree := runGit(t, dir, "rev-parse", "HEAD^{tree}")
+
+	_, stderr, code := run(t, "fix", "--repo", dir)
+	require.Zero(t, code, stderr)
+	assert.Equal(t, replayedCaller, runGit(t, dir, "show", "HEAD^:"+caller))
+	assert.Equal(t, "package src\n\n"+retained, runGit(t, dir, "show", "HEAD^:"+source))
+	assert.Equal(t, "package dest\n\n"+moved, runGit(t, dir, "show", "HEAD^:"+destination))
+	assert.Equal(t, caller, runGit(t, dir, "diff", "--name-only", "HEAD^", "HEAD"))
+	assert.Equal(t, originalTree, runGit(t, dir, "rev-parse", "HEAD^{tree}"))
+}

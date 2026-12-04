@@ -12,6 +12,8 @@ import (
 	"github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing/filemode"
 	"github.com/go-git/go-git/v6/plumbing/object"
+
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 // A package rename moves a directory containing only the relocated file.
@@ -43,15 +45,15 @@ func repositoryRelativePath(root, dir string) (string, bool) {
 	return strings.CutPrefix(dir, root+"/")
 }
 
-func baseImporters(repo *git.Repository, base *object.Tree, importPath string) ([]string, bool) {
+func baseImporters(repo *git.Repository, base *object.Tree, importPath string) ([]refactor.PackageFile, bool) {
 	files := base.Files()
 	defer files.Close()
-	var paths []string
+	var importers []refactor.PackageFile
 	for {
 		file, err := files.Next()
 		switch {
 		case errors.Is(err, io.EOF):
-			return paths, true
+			return importers, true
 		case err != nil:
 			return nil, false
 		case !isGoFile(file.Name):
@@ -68,7 +70,7 @@ func baseImporters(repo *git.Repository, base *object.Tree, importPath string) (
 			return nil, false
 		}
 		if imports {
-			paths = append(paths, file.Name)
+			importers = append(importers, refactor.PackageFile{Name: file.Name, Source: source})
 		}
 	}
 }

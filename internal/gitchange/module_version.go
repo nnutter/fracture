@@ -57,7 +57,7 @@ func setImportContext(repo *git.Repository, base *object.Tree, change *Change, m
 	if change.ImportPath == "" {
 		return
 	}
-	change.BaseImporters = sync.OnceValues(func() ([]string, bool) {
+	change.BaseImporters = sync.OnceValues(func() ([]refactor.PackageFile, bool) {
 		return baseImporters(repo, base, change.ImportPath)
 	})
 	if change.DeletedGo {

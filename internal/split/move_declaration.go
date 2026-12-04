@@ -2,6 +2,7 @@ package split
 
 import (
 	"context"
+	"maps"
 	"path"
 	"strings"
 
@@ -20,49 +21,84 @@ func replayDeclarationMoves(ctx context.Context, changes []gitchange.Change, pla
 		case target.AddedGo:
 			continue
 		}
-		from, move := findDeclarationMove(changes, target.Source)
-		switch {
-		case move.Finding == nil:
-			continue
-		case plan.Sources[from] != nil:
-			continue
-		case plan.Sources[target.Source.Path] != nil:
-			continue
+		move := findDeclarationMove(changes, target)
+		if move.finding != nil && !relocationOverlaps(plan.Sources, move.sources) {
+			maps.Copy(plan.Sources, move.sources)
+			plan.Findings = append(plan.Findings, move.finding)
 		}
-		plan.Sources[from] = move.Source
-		plan.Sources[target.Source.Path] = move.Destination
-		plan.Findings = append(plan.Findings, move.Finding)
 	}
 	return nil
 }
 
-func findDeclarationMove(changes []gitchange.Change, target refactor.FileChange) (string, refactor.FileExtraction) {
-	var from string
-	var move refactor.FileExtraction
+func findDeclarationMove(changes []gitchange.Change, target gitchange.Change) packageRelocation {
+	var move packageRelocation
 	bestDistance := -1
-	for _, change := range changes {
+	for _, source := range changes {
 		switch {
-		case change.Other:
+		case source.Other:
 			continue
-		case change.AddedGo:
+		case source.AddedGo:
 			continue
 		}
-		source := change.Source
-		distance := directoryDistance(source.Path, target.Path)
+		distance := directoryDistance(source.Source.Path, target.Source.Path)
 		if distance == 0 || fartherMove(distance, bestDistance) {
 			continue
 		}
-		candidate := refactor.MoveDeclaration(source, target)
-		if candidate.Finding == nil {
+		candidate := declarationMoveWithImporters(changes, source, target)
+		if candidate.finding == nil {
 			continue
 		}
 		if distance == bestDistance {
-			from, move = "", refactor.FileExtraction{}
+			move = packageRelocation{}
 			continue
 		}
-		from, move, bestDistance = source.Path, candidate, distance
+		move, bestDistance = candidate, distance
 	}
-	return from, move
+	return move
+}
+
+func declarationMoveWithImporters(changes []gitchange.Change, source, target gitchange.Change) packageRelocation {
+	replay := refactor.MoveDeclaration(source.Source, target.Source)
+	if replay.Finding == nil {
+		return packageRelocation{}
+	}
+	files := make(map[string][]byte)
+	if source.BaseImporters != nil {
+		destination := relocatedPackage(target, replay.Destination)
+		files = replayImporters(changes, source, func(change refactor.FileChange) ([]byte, bool) {
+			return refactor.ReplayDeclarationImport(change, source.ImportPath, target.ImportPath, replay.Name, destination)
+		})
+		if files == nil {
+			return packageRelocation{}
+		}
+	}
+	files[source.Source.Path] = replay.Source
+	files[target.Source.Path] = replay.Destination
+	return packageRelocation{files, replay.Finding}
+}
+
+func relocatedPackage(target gitchange.Change, updated []byte) []refactor.PackageFile {
+	load := target.Source.BaseImport
+	if load == nil {
+		return nil
+	}
+	files := load(target.ImportPath)
+	for i := range files {
+		if files[i].Name == path.Base(target.Source.Path) {
+			files[i].Source = updated
+			return files
+		}
+	}
+	return nil
+}
+
+func relocationOverlaps(existing, candidate map[string][]byte) bool {
+	for path := range candidate {
+		if _, found := existing[path]; found {
+			return true
+		}
+	}
+	return false
 }
 
 func fartherMove(distance, best int) bool {

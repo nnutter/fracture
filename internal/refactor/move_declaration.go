@@ -9,13 +9,19 @@ import (
 	"path"
 )
 
+// DeclarationMove identifies the binding that moved between the packages.
+type DeclarationMove struct {
+	FileExtraction
+	Name string
+}
+
 // MoveDeclaration replays an independent declaration appended to an existing
 // file in another package. Both source edits belong to the same finding.
-func MoveDeclaration(source, destination FileChange) FileExtraction {
+func MoveDeclaration(source, destination FileChange) DeclarationMove {
 	from := new(syntaxContext{path: source.Path, before: source.Before, after: source.After})
-	to := new(syntaxContext{path: destination.Path, before: destination.Before, after: destination.After})
+	to := new(syntaxContext{path: destination.Path, before: destination.Before, after: destination.After, baseDeclares: destination.BaseDeclares})
 	if !comparableDeclarationMove(from, to) {
-		return FileExtraction{}
+		return DeclarationMove{}
 	}
 	target := to.afterFile.Decls[len(to.afterFile.Decls)-1]
 	switch decl := target.(type) {
@@ -24,7 +30,7 @@ func MoveDeclaration(source, destination FileChange) FileExtraction {
 	case *ast.GenDecl:
 		return moveType(from, to, source, decl)
 	default:
-		return FileExtraction{}
+		return DeclarationMove{}
 	}
 }
 
@@ -53,23 +59,23 @@ func comparableMoveFile(c *syntaxContext) bool {
 	}
 }
 
-func moveFunction(from, to *syntaxContext, source FileChange, target *ast.FuncDecl) FileExtraction {
+func moveFunction(from, to *syntaxContext, source FileChange, target *ast.FuncDecl) DeclarationMove {
 	name := target.Name.Name
 	base := collectFuncs(from.file)[name]
 	switch {
 	case base == nil:
-		return FileExtraction{}
+		return DeclarationMove{}
 	case collectFuncs(from.afterFile)[name] != nil:
-		return FileExtraction{}
+		return DeclarationMove{}
 	case collectFuncs(to.file)[name] != nil:
-		return FileExtraction{}
+		return DeclarationMove{}
 	case !movableFunction(from, to, base, target):
-		return FileExtraction{}
+		return DeclarationMove{}
 	case !movableBinding(from, to, source, base, base.Name, target):
-		return FileExtraction{}
+		return DeclarationMove{}
 	}
 	text := from.before[from.offset(base.Pos()):from.offset(base.End())]
-	return replayDeclarationMove(from, to, base, target, text, "move-declaration", "move declaration")
+	return DeclarationMove{replayDeclarationMove(from, to, base, target, text, "move-declaration", "move declaration"), name}
 }
 
 func movableFunction(from, to *syntaxContext, base, target *ast.FuncDecl) bool {
@@ -89,33 +95,33 @@ func movableFunction(from, to *syntaxContext, base, target *ast.FuncDecl) bool {
 	}
 }
 
-func moveType(from, to *syntaxContext, source FileChange, target *ast.GenDecl) FileExtraction {
+func moveType(from, to *syntaxContext, source FileChange, target *ast.GenDecl) DeclarationMove {
 	spec := singleTypeSpec(target)
 	if spec == nil {
-		return FileExtraction{}
+		return DeclarationMove{}
 	}
 	name := spec.Name.Name
 	base, original := namedTypeDeclaration(from.file, name)
 	switch {
 	case base == nil:
-		return FileExtraction{}
+		return DeclarationMove{}
 	case original == nil:
-		return FileExtraction{}
+		return DeclarationMove{}
 	}
 	if !noTypeDeclaration(from.afterFile, name) || !noTypeDeclaration(to.file, name) {
-		return FileExtraction{}
+		return DeclarationMove{}
 	}
 	if initializerShape(original.Type) != initializerShape(spec.Type) {
-		return FileExtraction{}
+		return DeclarationMove{}
 	}
 	if original.Assign.IsValid() != spec.Assign.IsValid() || !movableBinding(from, to, source, base, original.Name, target) {
-		return FileExtraction{}
+		return DeclarationMove{}
 	}
 	text, err := format.Source(from.before[from.offset(base.Pos()):from.offset(base.End())])
 	if err != nil {
-		return FileExtraction{}
+		return DeclarationMove{}
 	}
-	return replayDeclarationMove(from, to, base, target, text, "move-type", "move type")
+	return DeclarationMove{replayDeclarationMove(from, to, base, target, text, "move-type", "move type"), name}
 }
 
 func singleTypeSpec(decl *ast.GenDecl) *ast.TypeSpec {
@@ -174,6 +180,9 @@ func noTypeDeclaration(file *ast.File, name string) bool {
 }
 
 func movableBinding(from, to *syntaxContext, source FileChange, base ast.Decl, name *ast.Ident, target ast.Decl) bool {
+	if to.baseDeclares != nil && to.baseDeclares(to.file.Name.Name, name.Name) {
+		return false
+	}
 	before := from.localBindings()
 	if countUses(before, before.info.Defs[name]) != 0 {
 		return false

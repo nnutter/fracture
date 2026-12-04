@@ -26,7 +26,7 @@ type Change struct {
 	DeletedGo        bool
 	CanMovePackageTo func(string) bool
 	ImportPath       string
-	BaseImporters    func() ([]string, bool)
+	BaseImporters    func() ([]refactor.PackageFile, bool)
 }
 
 // CommitSnapshot describes all changes in commit relative to its first parent.

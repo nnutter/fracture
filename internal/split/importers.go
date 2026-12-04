@@ -12,17 +12,20 @@ func replayImporters(changes []gitchange.Change, source gitchange.Change, rewrit
 	if source.BaseImporters == nil {
 		return nil
 	}
-	paths, ok := source.BaseImporters()
+	importers, ok := source.BaseImporters()
 	if !ok {
 		return nil
 	}
 	files := make(map[string][]byte)
-	for _, path := range paths {
+	for _, importer := range importers {
+		path := importer.Name
 		i := slices.IndexFunc(changes, func(change gitchange.Change) bool { return change.Source.Path == path })
-		if i < 0 {
-			return nil
+		change := refactor.FileChange{
+			Path: path, Before: importer.Source, After: importer.Source, BaseImport: source.Source.BaseImport,
 		}
-		change := changes[i].Source
+		if i >= 0 {
+			change = changes[i].Source
+		}
 		updated, ok := rewrite(change)
 		if !ok {
 			return nil
