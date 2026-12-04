@@ -35,16 +35,17 @@ func renameInterfaceMethod(c *syntaxContext, aligned []alignedToken, from, to *a
 	case renameInSibling(c, from.Name, to.Name):
 		return sourceRewrite{}, false
 	}
-	edits, ok := declaredRenameEdits(c, from, to)
-	if !ok {
-		return sourceRewrite{}, false
-	}
-	methods, ok := renamedImplementations(c, aligned, oldMethod, newMethod, oldInterface, newInterface)
-	if !ok {
-		return sourceRewrite{}, false
-	}
 	finding := syntaxRewrite{c.path, posLine(c.afterPositions, to.Pos()), "rename-interface-method", "rename interface method"}
-	return sourceRewrite{edits: append(edits, methods...), finding: finding}, true
+	rewrite := sourceRewrite{finding: finding}
+	if !addDeclarationRename(c, from, to, &rewrite) {
+		return sourceRewrite{}, false
+	}
+	oldMethods := implementingMethods(c.localBindings(), oldMethod, oldInterface)
+	newMethods := implementingMethods(c.targetBindings(), newMethod, newInterface)
+	if !addImplementationRenames(c, aligned, oldMethods, newMethods, &rewrite) {
+		return sourceRewrite{}, false
+	}
+	return rewrite, true
 }
 
 func explicitInterfaceMethod(bindings *localBindings, id *ast.Ident) (*types.Func, *types.Interface) {
@@ -60,30 +61,37 @@ func explicitInterfaceMethod(bindings *localBindings, id *ast.Ident) (*types.Fun
 	return method, iface
 }
 
-func renamedImplementations(c *syntaxContext, aligned []alignedToken, old, updated *types.Func, before, after *types.Interface) ([]sourceEdit, bool) {
-	base, target := c.localBindings(), c.targetBindings()
-	oldMethods := implementingMethods(base, old, before)
-	newMethods := implementingMethods(target, updated, after)
-	if len(oldMethods) != len(newMethods) {
-		return nil, false
+func addImplementationRenames(c *syntaxContext, aligned []alignedToken, before, after map[types.Object]bool, rewrite *sourceRewrite) bool {
+	if len(before) != len(after) {
+		return false
 	}
-	var edits []sourceEdit
+	var matched int
+	for file, alignment := range c.replayFiles(aligned) {
+		count, ok := addFileMethodRenames(file, alignment, before, after, rewrite)
+		if !ok {
+			return false
+		}
+		matched += count
+	}
+	return matched == len(before)
+}
+
+func addFileMethodRenames(c *syntaxContext, aligned []alignedToken, before, after map[types.Object]bool, rewrite *sourceRewrite) (int, bool) {
+	base, target := c.localBindings(), c.targetBindings()
 	var matched int
 	for from, to := range alignedNodes[*ast.FuncDecl](c, aligned) {
-		if !oldMethods[base.info.Defs[from.Name]] {
+		if !before[base.info.Defs[from.Name]] {
 			continue
 		}
-		if !newMethods[target.info.Defs[to.Name]] || !sameFunctionSignature(c, from, to) {
-			return nil, false
+		if !after[target.info.Defs[to.Name]] || !sameFunctionSignature(c, from, to) {
+			return 0, false
 		}
-		next, ok := declaredRenameEdits(c, from.Name, to.Name)
-		if !ok {
-			return nil, false
+		if !addDeclarationRename(c, from.Name, to.Name, rewrite) {
+			return 0, false
 		}
-		edits = append(edits, next...)
 		matched++
 	}
-	return edits, matched == len(oldMethods)
+	return matched, true
 }
 
 // Include methods reached through embedding and through pointer method sets.

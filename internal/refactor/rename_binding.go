@@ -97,6 +97,9 @@ func packageRenameAvailable(c *syntaxContext, from, to string) bool {
 }
 
 func renameInSibling(c *syntaxContext, before, after string) bool {
+	if c.packageReplay != nil {
+		return false
+	}
 	if c.baseSiblingReference == nil {
 		return false
 	}

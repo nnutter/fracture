@@ -80,6 +80,23 @@ func (c *syntaxContext) parseAfter() bool {
 	return c.afterFile != nil
 }
 
+func (c *syntaxContext) replayFiles(aligned []alignedToken) iter.Seq2[*syntaxContext, []alignedToken] {
+	return func(yield func(*syntaxContext, []alignedToken) bool) {
+		if c.packageReplay == nil {
+			yield(c, aligned)
+			return
+		}
+		if !yield(c, aligned) {
+			return
+		}
+		for _, file := range c.packageReplay.files {
+			if file != c && !yield(file, file.tokenAlignment()) {
+				return
+			}
+		}
+	}
+}
+
 func (c *syntaxContext) resolvesToPredeclared(name string, pos token.Pos) bool {
 	pkg := c.localBindings().pkg
 	if pkg == nil {

@@ -21,21 +21,13 @@ func signatureCalls(c *syntaxContext, aligned []alignedToken, before, after *ast
 	case newFunc == nil:
 		return nil, false
 	}
-	calls, ok := callsInFile(c, aligned, oldFunc, newFunc)
-	if !ok {
-		return nil, false
-	}
-	if c.packageReplay != nil {
-		for name, file := range c.packageReplay.files {
-			if name == c.path {
-				continue
-			}
-			sibling, ok := callsInFile(file, file.tokenAlignment(), oldFunc, newFunc)
-			if !ok {
-				return nil, false
-			}
-			calls = append(calls, sibling...)
+	var calls []signatureCall
+	for file, alignment := range c.replayFiles(aligned) {
+		matched, ok := callsInFile(file, alignment, oldFunc, newFunc)
+		if !ok {
+			return nil, false
 		}
+		calls = append(calls, matched...)
 	}
 	if len(calls) != countUses(base, oldFunc) {
 		return nil, false
