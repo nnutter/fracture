@@ -41,12 +41,12 @@ func removeUnusedParameter(c *syntaxContext, aligned []alignedToken, before, aft
 	if !ok {
 		return sourceRewrite{}, false
 	}
-	edits, ok := removeCallArguments(c, aligned, before, after, len(base), index)
-	if !ok {
+	finding := syntaxRewrite{c.path, posLine(c.afterPositions, after.Pos()), "unusedparams", "analyzer unusedparams"}
+	rewrite := sourceRewrite{edits: []sourceEdit{edit}, finding: finding}
+	if !removeCallArguments(c, aligned, before, after, len(base), index, &rewrite) {
 		return sourceRewrite{}, false
 	}
-	finding := syntaxRewrite{c.path, posLine(c.afterPositions, after.Pos()), "unusedparams", "analyzer unusedparams"}
-	return sourceRewrite{edits: append(edits, edit), finding: finding}, true
+	return rewrite, true
 }
 
 type namedParameter struct {
@@ -110,23 +110,22 @@ func removeParameterEdit(c *syntaxContext, fields *ast.FieldList, param namedPar
 	return deletePlainSpan(c, start, end)
 }
 
-func removeCallArguments(c *syntaxContext, aligned []alignedToken, before, after *ast.FuncDecl, arity, index int) ([]sourceEdit, bool) {
+func removeCallArguments(c *syntaxContext, aligned []alignedToken, before, after *ast.FuncDecl, arity, index int, rewrite *sourceRewrite) bool {
 	calls, ok := signatureCalls(c, aligned, before, after)
 	if !ok {
-		return nil, false
+		return false
 	}
-	var edits []sourceEdit
 	for _, call := range calls {
 		if !fixedArity(call.target, arity-1) {
-			return nil, false
+			return false
 		}
-		edit, ok := removeCallArgument(c, call.base, arity, index)
+		edit, ok := removeCallArgument(call.file, call.base, arity, index)
 		if !ok {
-			return nil, false
+			return false
 		}
-		edits = append(edits, edit)
+		rewrite.addEdits(c.path, call.file.path, edit)
 	}
-	return edits, true
+	return true
 }
 
 func removeCallArgument(c *syntaxContext, call *ast.CallExpr, arity, index int) (sourceEdit, bool) {

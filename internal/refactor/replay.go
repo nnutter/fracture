@@ -278,8 +278,20 @@ func addStructuralRewrites(c *syntaxContext, aligned []alignedToken, edits []sou
 
 type sourceRewrite struct {
 	edits          []sourceEdit
+	siblingEdits   map[string][]sourceEdit
 	finding        syntaxRewrite
 	requiredImport *sourceEdit
+}
+
+func (r *sourceRewrite) addEdits(home, file string, edits ...sourceEdit) {
+	if home == file {
+		r.edits = append(r.edits, edits...)
+		return
+	}
+	if r.siblingEdits == nil {
+		r.siblingEdits = make(map[string][]sourceEdit)
+	}
+	r.siblingEdits[file] = append(r.siblingEdits[file], edits...)
 }
 
 // Add a rewrite only if all of its edits can be replayed together.

@@ -11,6 +11,7 @@ import (
 
 type syntaxContext struct {
 	packageReplay        *packageReplay
+	alignment            []alignedToken
 	path                 string
 	before, after        []byte
 	file                 *ast.File
@@ -102,6 +103,13 @@ func (c *syntaxContext) targetBindings() *localBindings {
 		c.afterBindings = new(typeCheckFile(c.afterFile, c.afterPositions, newSnapshotImports(c.baseImport)))
 	}
 	return c.afterBindings
+}
+
+func (c *syntaxContext) tokenAlignment() []alignedToken {
+	if c.alignment == nil {
+		_, c.alignment = alignTokens(scanSource(c.path, c.before), scanSource(c.path, c.after))
+	}
+	return c.alignment
 }
 
 func (c *syntaxContext) usesGoVersion(minimum string) bool {

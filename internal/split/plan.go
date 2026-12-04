@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"path"
+	"slices"
 
 	"github.com/nnutter/fracture/internal/gitchange"
 	"github.com/nnutter/fracture/internal/refactor"
@@ -92,11 +93,11 @@ func replayPackageEdits(changes []gitchange.Change, plan *Plan) {
 			packages[dir] = append(packages[dir], source)
 		}
 	}
-	for dir, files := range packages {
+	for _, dir := range slices.Sorted(maps.Keys(packages)) {
 		if blocked[dir] {
 			continue
 		}
-		sources, findings := refactor.ReplayPackage(files)
+		sources, findings := refactor.ReplayPackage(packages[dir])
 		maps.Copy(plan.Sources, sources)
 		plan.Findings = append(plan.Findings, findings...)
 	}
