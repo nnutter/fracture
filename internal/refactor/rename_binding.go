@@ -33,6 +33,49 @@ func declaredRenameEdits(c *syntaxContext, from, to *ast.Ident) ([]sourceEdit, b
 	return append(edits, renameIdentifier(c, from, to.Name)), true
 }
 
+// addDeclarationRename verifies references file by file before recording any
+// replacement. Positions from the package file set retain their file offsets.
+func addDeclarationRename(c *syntaxContext, from, to *ast.Ident, rewrite *sourceRewrite) bool {
+	base, target := c.localBindings(), c.targetBindings()
+	oldObject, newObject := base.info.Defs[from], target.info.Defs[to]
+	switch {
+	case oldObject == nil:
+		return false
+	case newObject == nil:
+		return false
+	case from.Name == to.Name:
+		return false
+	}
+	before := bindingUsesByFile(base, oldObject)
+	after := bindingUsesByFile(target, newObject)
+	if len(before) != len(after) {
+		return false
+	}
+	for path, uses := range before {
+		if len(uses) != len(after[path]) {
+			return false
+		}
+	}
+	for path, uses := range before {
+		for _, id := range uses {
+			rewrite.addEdits(rewrite.finding.file, path, renameIdentifier(c, id, to.Name))
+		}
+	}
+	rewrite.addEdits(rewrite.finding.file, c.path, renameIdentifier(c, from, to.Name))
+	return true
+}
+
+func bindingUsesByFile(bindings *localBindings, object types.Object) map[string][]*ast.Ident {
+	files := make(map[string][]*ast.Ident)
+	for id, use := range bindings.info.Uses {
+		if use == object {
+			path := bindings.fset.PositionFor(id.Pos(), false).Filename
+			files[path] = append(files[path], id)
+		}
+	}
+	return files
+}
+
 func renameIdentifier(c *syntaxContext, id *ast.Ident, name string) sourceEdit {
 	return sourceEdit{c.offset(id.Pos()), c.offset(id.End()), name}
 }

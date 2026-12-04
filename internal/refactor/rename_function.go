@@ -49,15 +49,15 @@ func replayFunctionRename(c *syntaxContext, before, after *ast.FuncDecl) (source
 	from, to := before.Name, after.Name
 	bindings := c.localBindings()
 	oldObject := bindings.info.Defs[from]
-	edits, ok := declaredRenameEdits(c, from, to)
+	finding := syntaxRewrite{c.path, posLine(c.afterPositions, to.Pos()), "rename-function", "rename function"}
+	rewrite := sourceRewrite{finding: finding}
 	switch {
-	case !ok:
+	case !addDeclarationRename(c, from, to, &rewrite):
 		return sourceRewrite{}, false
-	case len(edits) == 1 && !c.sameNode(before.Body, after.Body):
+	case rewrite.onlyDeclaration() && !c.sameNode(before.Body, after.Body):
 		return sourceRewrite{}, false
 	case renameWouldCapture(bindings, oldObject, to.Name):
 		return sourceRewrite{}, false
 	}
-	finding := syntaxRewrite{c.path, posLine(c.afterPositions, to.Pos()), "rename-function", "rename function"}
-	return sourceRewrite{edits: edits, finding: finding}, true
+	return rewrite, true
 }

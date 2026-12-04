@@ -294,6 +294,13 @@ func (r *sourceRewrite) addEdits(home, file string, edits ...sourceEdit) {
 	r.siblingEdits[file] = append(r.siblingEdits[file], edits...)
 }
 
+func (r sourceRewrite) onlyDeclaration() bool {
+	if len(r.siblingEdits) != 0 {
+		return false
+	}
+	return len(r.edits) == 1
+}
+
 // Add a rewrite only if all of its edits can be replayed together.
 func addRewrite(edits []sourceEdit, findings []Refactoring, rewrite sourceRewrite) ([]sourceEdit, []Refactoring) {
 	for _, candidate := range rewrite.edits {

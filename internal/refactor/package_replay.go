@@ -28,7 +28,7 @@ func ReplayPackage(changes []FileChange) (map[string][]byte, []Refactoring) {
 		if c == nil || bytes.Equal(c.before, c.after) {
 			continue
 		}
-		for _, match := range [...]structuralMatcher{unusedFunctions, unusedParameters, reorderedParameters, inlineReturnCalls} {
+		for _, match := range [...]structuralMatcher{unusedFunctions, unusedParameters, reorderedParameters, renamedFunctions, inlineReturnCalls} {
 			for _, rewrite := range match(c, c.tokenAlignment()) {
 				if acceptPackageRewrite(edits, rewrite) {
 					findings = append(findings, rewrite.finding)
