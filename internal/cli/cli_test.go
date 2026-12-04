@@ -74,23 +74,26 @@ func TestCheckReportsOnlyMixedChanges(t *testing.T) {
 	type testCase struct {
 		name      string
 		source    string
-		readme    bool
+		readme    string
 		remaining []string
 		code      int
 	}
 	for _, tc := range []testCase{
-		{name: "pure rename", source: renamedSource, remaining: []string{}},
+		{name: "pure rename with untracked file", source: renamedSource, readme: "untracked", remaining: []string{}},
 		{name: "pure behavior change", source: strings.Replace(originalSource, "+ 2", "+ 3", 1), remaining: []string{}},
 		{name: "same-line behavior change", source: mixedSource, remaining: []string{"a.go"}, code: 1},
-		{name: "README edit", source: renamedSource, readme: true, remaining: []string{"README.md"}, code: 1},
+		{name: "README edit", source: renamedSource, readme: "tracked", remaining: []string{"README.md"}, code: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			repo, dir := newRepo(t)
 			write(t, repo, "a.go", originalSource)
+			if tc.readme == "tracked" {
+				write(t, repo, "README.md", "original docs\n")
+			}
 			commit(t, repo, "first")
 			write(t, repo, "a.go", tc.source)
-			if tc.readme {
+			if tc.readme != "" {
 				write(t, repo, "README.md", "docs\n")
 			}
 			stdout, stderr, code := run(t, "check", "--repo", dir, "--format", "json")
@@ -120,21 +123,77 @@ func TestCheckSelectsStagedOrWorktree(t *testing.T) {
 	t.Parallel()
 	repo, dir := newRepo(t)
 	write(t, repo, "a.go", originalSource)
-	commit(t, repo, "first")
-	write(t, repo, "a.go", mixedSource)
-	stage(t, repo, "a.go")
+	write(t, repo, "README.md", "original docs\n")
+	base := commit(t, repo, "first")
+	write(t, repo, "committed.txt", "committed after base\n")
+	commit(t, repo, "second")
 	write(t, repo, "a.go", renamedSource)
+	write(t, repo, "README.md", "updated docs\n")
+	stage(t, repo, "a.go", "README.md")
+	write(t, repo, "a.go", strings.ReplaceAll(mixedSource, "next", "newer"))
 
-	stdout, stderr, code := run(t, "check", "--repo", dir)
-	assert.Equal(t, 1, code)
-	assert.Empty(t, stderr)
-	assert.Contains(t, stdout, "in staged")
-	assert.Contains(t, stdout, "rename variable old to next")
+	for _, tc := range []struct {
+		name   string
+		args   []string
+		rename string
+		docs   bool
+		older  bool
+	}{
+		{name: "unstaged", rename: "next to newer"},
+		{name: "staged", args: []string{"--staged"}, rename: "old to next", docs: true},
+		{name: "cached", args: []string{"--cached"}, rename: "old to next", docs: true},
+		{name: "HEAD", args: []string{"HEAD"}, rename: "old to newer", docs: true},
+		{name: "older commit", args: []string{base.String()}, rename: "old to newer", docs: true, older: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stdout, stderr, code := run(t, append([]string{"check", "--repo", dir}, tc.args...)...)
+			assert.Equal(t, 1, code, "%s%s", stdout, stderr)
+			assert.Empty(t, stderr)
+			assert.Contains(t, stdout, "rename variable "+tc.rename)
+			assert.Equal(t, tc.docs, strings.Contains(stdout, "Other edits in README.md"))
+			assert.Equal(t, tc.older, strings.Contains(stdout, "Other edits in committed.txt"))
+		})
+	}
+}
 
-	stdout, stderr, code = run(t, "check", "--repo", dir, "--scope", "worktree")
-	assert.Zero(t, code)
+func TestCheckReportsCommitsSinceMergeBase(t *testing.T) {
+	t.Parallel()
+	repo, dir := newRepo(t)
+	write(t, repo, "a.go", originalSource)
+	base := commit(t, repo, "base")
+	write(t, repo, "a.go", "package p\nfunc {\n")
+	left := commit(t, repo, "left side")
+	wt, err := repo.Worktree()
+	require.NoError(t, err)
+	require.NoError(t, wt.Checkout(new(git.CheckoutOptions{
+		Hash: base, Branch: plumbing.NewBranchReferenceName("right"), Create: true,
+	})))
+	write(t, repo, "a.go", mixedSource)
+	first := commit(t, repo, "mixed change")
+	write(t, repo, "a.go", originalSource)
+	second := commit(t, repo, "revert mixed change")
+	write(t, repo, "a.go", "package p\nfunc {\n")
+
+	stdout, stderr, code := run(t, "check", "--repo", dir, left.String()+"...right", "--format", "json")
+	assert.Equal(t, 1, code, "%s%s", stdout, stderr)
 	assert.Empty(t, stderr)
-	assert.Contains(t, stdout, "No supported refactors mixed with other edits in worktree")
+	var reports []struct {
+		Commit   string `json:"commit"`
+		Mixed    bool   `json:"mixed"`
+		Findings []struct {
+			Description string `json:"description"`
+		} `json:"findings"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(stdout), &reports))
+	require.Len(t, reports, 2)
+	assert.Equal(t, first.String(), reports[0].Commit)
+	assert.Equal(t, second.String(), reports[1].Commit)
+	for _, report := range reports {
+		assert.True(t, report.Mixed)
+		require.Len(t, report.Findings, 1)
+	}
+	assert.Contains(t, reports[0].Findings[0].Description, "old to next")
+	assert.Contains(t, reports[1].Findings[0].Description, "next to old")
 }
 
 func TestCheckStagedUsesGitIndexFile(t *testing.T) {
@@ -151,7 +210,7 @@ func TestCheckStagedUsesGitIndexFile(t *testing.T) {
 	t.Chdir(dir)
 	t.Setenv("GIT_INDEX_FILE", indexPath)
 
-	stdout, stderr, code := run(t, "check", "--scope", "staged")
+	stdout, stderr, code := run(t, "check", "--staged")
 	assert.Equal(t, 1, code, "%s%s", stdout, stderr)
 	assert.Empty(t, stderr)
 	assert.Contains(t, stdout, "rename variable old to next")
@@ -170,13 +229,13 @@ func TestCheckFailsWithoutReportingInvalidInput(t *testing.T) {
 	assert.Empty(t, stdout)
 	assert.Contains(t, strings.ToLower(stderr), "analyze \"a.go\"")
 
-	stdout, stderr, code = run(t, "check", "--commit", "HEAD", "--scope", "staged")
+	stdout, stderr, code = run(t, "check", "--repo", dir, "HEAD...HEAD", "--staged")
 	assert.Equal(t, 2, code)
 	assert.Empty(t, stdout)
-	assert.Contains(t, strings.ToLower(stderr), "--commit cannot be combined with --scope staged")
+	assert.Contains(t, strings.ToLower(stderr), "--staged and --cached require a single commit or no revision")
 }
 
-func TestCheckReadsSelectedCommitFromLinkedWorktree(t *testing.T) {
+func TestCheckComparesWorktreeWithCommitInLinkedWorktree(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is required to create a linked worktree")
@@ -197,11 +256,11 @@ func TestCheckReadsSelectedCommitFromLinkedWorktree(t *testing.T) {
 	subdir := filepath.Join(linkDir, "sub")
 	require.NoError(t, os.Mkdir(subdir, 0o755))
 
-	stdout, stderr, code := run(t, "check", "--repo", subdir, "--commit", "HEAD")
+	stdout, stderr, code := run(t, "check", "--repo", subdir, "HEAD")
 	assert.Equal(t, 1, code)
 	assert.Empty(t, stderr)
-	assert.Contains(t, stdout, "in commit ")
-	assert.Contains(t, stdout, "rename variable old to next")
+	assert.Contains(t, stdout, "in worktree against ")
+	assert.Contains(t, stdout, "rename variable next to old")
 
 	original := runGit(t, mainDir, "rev-parse", "HEAD")
 	runGit(t, linkDir, "restore", "a.go")

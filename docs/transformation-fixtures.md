@@ -16,6 +16,7 @@ internal/cli/testdata/transformations/
 
 The test embeds both source trees and removes the final `.txt` suffix when it materializes each tree.
 Omitting a path from one tree represents a file addition or deletion.
+The harness stages added files so `fracture check HEAD` includes them in the comparison.
 Each pair mounts its edits in separate package paths so the examples can use the same filenames and identifiers.
 The harness adjusts imports under the shared module path to follow those paths.
 Use a standalone fixture for changes that interact within a single file or package.

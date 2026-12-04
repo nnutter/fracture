@@ -140,7 +140,7 @@ func checkTransformationFixtures(t *testing.T, fixtures fs.FS, module []byte, pa
 		wantCode = 1
 	}
 
-	stdout, stderr, code := run(t, "check", "--repo", dir, "--scope", string(want.Scope), "--format", "json")
+	stdout, stderr, code := run(t, "check", "--repo", dir, "HEAD", "--format", "json")
 	assert.Equal(t, wantCode, code)
 	assert.Empty(t, stderr)
 	var got transformationReport
@@ -201,6 +201,7 @@ func installTransformationTrees(t *testing.T, module []byte, before, after map[s
 	for file, content := range after {
 		if original, present := before[file]; !present {
 			write(t, repo, file, content)
+			stage(t, repo, file)
 		} else if original != content {
 			write(t, repo, file, content)
 		}

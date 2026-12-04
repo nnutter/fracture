@@ -26,26 +26,51 @@ type report struct {
 }
 
 func writeReport(w io.Writer, format string, scope gitchange.Scope, commit string, plan split.Plan) error {
+	result := newReport(scope, commit, plan)
 	if format == "json" {
-		return writeJSON(w, scope, commit, plan)
+		return json.MarshalEncode(jsontext.NewEncoder(w), result)
 	}
-	label := string(scope)
-	if commit != "" {
-		label += " " + commit
+	return result.writeText(w)
+}
+
+func writeRangeReport(w io.Writer, format, revision string, reports []report) error {
+	if format == "json" {
+		return json.MarshalEncode(jsontext.NewEncoder(w), reports)
 	}
-	if !plan.Mixed() {
+	if len(reports) == 0 {
+		_, err := fmt.Fprintf(w, "No commits to inspect in %s.\n", revision)
+		return err
+	}
+	for _, result := range reports {
+		if err := result.writeText(w); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r report) writeText(w io.Writer) error {
+	label := string(r.Scope)
+	if r.Commit != "" {
+		if r.Scope == gitchange.ScopeCommit {
+			label += " " + r.Commit
+		} else {
+			label += " against " + r.Commit
+		}
+	}
+	if !r.Mixed {
 		_, err := fmt.Fprintf(w, "No supported refactors mixed with other edits in %s.\n", label)
 		return err
 	}
 	if _, err := fmt.Fprintf(w, "Refactors mixed with other edits in %s.\n", label); err != nil {
 		return err
 	}
-	for _, edit := range plan.Findings {
-		if _, err := fmt.Fprintf(w, "%s:%d: %s\n", edit.Path(), edit.Line(), edit.Describe()); err != nil {
+	for _, edit := range r.Findings {
+		if _, err := fmt.Fprintf(w, "%s:%d: %s\n", edit.File, edit.Line, edit.Description); err != nil {
 			return err
 		}
 	}
-	for _, path := range plan.Remaining {
+	for _, path := range r.Remaining {
 		if _, err := fmt.Fprintf(w, "Other edits in %s\n", path); err != nil {
 			return err
 		}
@@ -53,7 +78,7 @@ func writeReport(w io.Writer, format string, scope gitchange.Scope, commit strin
 	return nil
 }
 
-func writeJSON(w io.Writer, scope gitchange.Scope, commit string, plan split.Plan) error {
+func newReport(scope gitchange.Scope, commit string, plan split.Plan) report {
 	result := report{Scope: scope, Commit: commit, Mixed: plan.Mixed()}
 	if result.Mixed {
 		result.Remaining = plan.Remaining
@@ -64,5 +89,5 @@ func writeJSON(w io.Writer, scope gitchange.Scope, commit string, plan split.Pla
 			})
 		}
 	}
-	return json.MarshalEncode(jsontext.NewEncoder(w), result)
+	return result
 }

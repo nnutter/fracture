@@ -20,9 +20,9 @@ type Scope string
 
 // Supported observation scopes.
 const (
-	// ScopeStaged is HEAD versus the index.
+	// ScopeStaged compares with the index.
 	ScopeStaged Scope = "staged"
-	// ScopeWorktree is HEAD versus the worktree.
+	// ScopeWorktree compares with the working directory.
 	ScopeWorktree Scope = "worktree"
 	// ScopeCommit is one commit versus its first parent.
 	ScopeCommit Scope = "commit"

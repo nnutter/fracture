@@ -8,13 +8,17 @@ It uses go-git to inspect Git repositories, including linked worktrees.
 ## Quick start
 
 ```sh
-go run . check --commit HEAD
+go run . check HEAD~1...HEAD
 go run . fix --dry-run
 go run . fix
 ```
 
-Run `fracture check` to inspect staged changes when present, or the worktree otherwise.
-Use `--scope staged` or `--scope worktree` to select a local snapshot explicitly.
+Run `fracture check` to inspect unstaged changes, or pass `--staged` (alias `--cached`) to inspect the index against `HEAD`.
+Pass a commit such as `HEAD` to compare it with the working directory, or combine the commit with `--staged` to compare it with the index.
+Local checks exclude untracked files.
+Pass `A...B` to inspect the commits reachable from `B` after the merge base with `A`.
+Fracture compares each commit with its first parent and prints a report per commit in parent-before-child order.
+With `--format json`, a range produces an array of reports.
 Use `--format json` for a machine-readable report and `--repo` to select a repository.
 The check exits with status 0 when it finds no supported mixed refactors, 1 when it reports a mixed change, and 2 when the check fails.
 

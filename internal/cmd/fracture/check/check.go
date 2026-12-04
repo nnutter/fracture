@@ -2,12 +2,15 @@
 package check
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/go-git/go-git/v6"
+	"github.com/go-git/go-git/v6/plumbing/object"
 	"github.com/spf13/cobra"
 
 	"github.com/nnutter/fracture/internal/gitchange"
@@ -18,62 +21,50 @@ import (
 var ErrMixed = errors.New("refactors mixed with other edits")
 
 type options struct {
-	scope  string
-	commit string
+	staged bool
 	format string
 }
 
-func (o *options) RunE(cmd *cobra.Command, _ []string) error {
-	flags := cmd.Flags()
-	repoPath, err := flags.GetString("repo")
-	if err != nil {
-		return err
+func (o *options) RunE(cmd *cobra.Command, args []string) error {
+	switch o.format {
+	case "text", "json":
+	default:
+		return fmt.Errorf("invalid --format %q: use text or json", o.format)
 	}
-	o.scope, err = flags.GetString("scope")
+	repoPath, err := cmd.Flags().GetString("repo")
 	if err != nil {
-		return err
-	}
-	o.commit, err = flags.GetString("commit")
-	if err != nil {
-		return err
-	}
-	o.format, err = flags.GetString("format")
-	if err != nil {
-		return err
-	}
-	if err := o.validate(); err != nil {
 		return err
 	}
 	repo, err := gitchange.Open(repoPath)
 	if err != nil {
 		return err
 	}
-	return o.run(cmd.Context(), repo, cmd.OutOrStdout())
-}
-
-func (o *options) automaticScope() bool {
-	return o.scope == "auto"
-}
-
-func (o *options) observe(ctx context.Context, repo *git.Repository) ([]gitchange.Change, gitchange.Scope, string, error) {
-	if o.commit != "" {
-		commit, err := gitchange.CommitAt(repo, o.commit)
-		if err != nil {
-			return nil, "", "", err
+	ctx, out := cmd.Context(), cmd.OutOrStdout()
+	var revision string
+	if len(args) != 0 {
+		revision = args[0]
+	}
+	if left, right, ok := strings.Cut(revision, "..."); ok {
+		if o.staged {
+			return errors.New("--staged and --cached require a single commit or no revision")
 		}
-		changes, err := gitchange.CommitSnapshot(ctx, repo, commit)
-		return changes, gitchange.ScopeCommit, commit.Hash.String(), err
+		return o.checkRange(ctx, repo, out, revision, cmp.Or(left, "HEAD"), cmp.Or(right, "HEAD"))
 	}
-	scope := gitchange.Scope(o.scope)
-	if o.automaticScope() {
-		scope = ""
-	}
-	changes, actualScope, err := gitchange.LocalSnapshot(ctx, repo, scope)
-	return changes, actualScope, "", err
+	return o.checkLocal(ctx, repo, out, revision)
 }
 
-func (o *options) run(ctx context.Context, repo *git.Repository, out io.Writer) error {
-	changes, scope, commit, err := o.observe(ctx, repo)
+func (o *options) checkLocal(ctx context.Context, repo *git.Repository, out io.Writer, revision string) error {
+	var commit *object.Commit
+	var hash string
+	if revision != "" {
+		var err error
+		commit, err = gitchange.CommitAt(repo, revision)
+		if err != nil {
+			return err
+		}
+		hash = commit.Hash.String()
+	}
+	changes, err := gitchange.LocalSnapshot(ctx, repo, commit, o.staged)
 	if err != nil {
 		return err
 	}
@@ -81,7 +72,11 @@ func (o *options) run(ctx context.Context, repo *git.Repository, out io.Writer) 
 	if err != nil {
 		return err
 	}
-	if err := writeReport(out, o.format, scope, commit, plan); err != nil {
+	scope := gitchange.ScopeWorktree
+	if o.staged {
+		scope = gitchange.ScopeStaged
+	}
+	if err := writeReport(out, o.format, scope, hash, plan); err != nil {
 		return err
 	}
 	if plan.Mixed() {
@@ -90,34 +85,56 @@ func (o *options) run(ctx context.Context, repo *git.Repository, out io.Writer) 
 	return nil
 }
 
-func (o *options) validate() error {
-	switch o.scope {
-	case "auto", string(gitchange.ScopeStaged), string(gitchange.ScopeWorktree):
-	default:
-		return fmt.Errorf("invalid --scope %q: use auto, staged, or worktree", o.scope)
+func (o *options) checkRange(ctx context.Context, repo *git.Repository, out io.Writer, revision, left, right string) error {
+	start, err := gitchange.CommitAt(repo, left)
+	if err != nil {
+		return err
 	}
-	if o.commit != "" && !o.automaticScope() {
-		return fmt.Errorf("--commit cannot be combined with --scope %s", o.scope)
+	end, err := gitchange.CommitAt(repo, right)
+	if err != nil {
+		return err
 	}
-	switch o.format {
-	case "text", "json":
-		return nil
-	default:
-		return fmt.Errorf("invalid --format %q: use text or json", o.format)
+	commits, err := gitchange.CommitsSinceMergeBase(ctx, start, end)
+	if err != nil {
+		return err
 	}
+	reports := make([]report, 0, len(commits))
+	var mixed bool
+	for _, commit := range commits {
+		changes, err := gitchange.CommitSnapshot(ctx, repo, commit)
+		if err != nil {
+			return fmt.Errorf("inspect commit %s: %w", commit.Hash, err)
+		}
+		plan, err := split.Build(ctx, changes)
+		if err != nil {
+			return fmt.Errorf("inspect commit %s: %w", commit.Hash, err)
+		}
+		reports = append(reports, newReport(gitchange.ScopeCommit, commit.Hash.String(), plan))
+		mixed = mixed || plan.Mixed()
+	}
+	if err := writeRangeReport(out, o.format, revision, reports); err != nil {
+		return err
+	}
+	if mixed {
+		return ErrMixed
+	}
+	return nil
 }
 
 // NewCommand creates the check subcommand.
 func NewCommand() *cobra.Command {
 	opts := new(options)
 	cmd := new(cobra.Command{
-		Use:   "check",
+		Use:   "check [<commit> | <commit>...<commit>]",
 		Short: "Report refactors mixed with other edits",
-		Args:  cobra.NoArgs,
-		RunE:  opts.RunE,
+		Long: "Report refactors mixed with other edits. By default, check unstaged changes.\n" +
+			"Pass a commit to compare it with the working directory. Pass A...B to check\n" +
+			"each commit on B's side of the merge base against its first parent.",
+		Args: cobra.MaximumNArgs(1),
+		RunE: opts.RunE,
 	})
-	cmd.Flags().String("scope", "auto", "observed changes (auto, staged, or worktree)")
-	cmd.Flags().String("commit", "", "inspect this commit against its first parent")
-	cmd.Flags().String("format", "text", "report format (text or json)")
+	cmd.Flags().BoolVar(&opts.staged, "staged", false, "compare the index with HEAD or the given commit")
+	cmd.Flags().BoolVar(&opts.staged, "cached", false, "alias for --staged")
+	cmd.Flags().StringVar(&opts.format, "format", "text", "report format (text or json)")
 	return cmd
 }

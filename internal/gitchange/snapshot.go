@@ -11,7 +11,6 @@ import (
 
 	"github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing/filemode"
-	"github.com/go-git/go-git/v6/plumbing/format/index"
 	"github.com/go-git/go-git/v6/plumbing/object"
 
 	"github.com/nnutter/fracture/internal/refactor"
@@ -35,17 +34,25 @@ func CommitSnapshot(ctx context.Context, repo *git.Repository, commit *object.Co
 	if err != nil {
 		return nil, err
 	}
-	base := new(object.Tree)
-	if parent != nil {
-		base, err = parent.Tree()
-		if err != nil {
-			return nil, err
-		}
+	base, err := commitTree(parent)
+	if err != nil {
+		return nil, err
 	}
 	target, err := commit.Tree()
 	if err != nil {
 		return nil, err
 	}
+	return treeSnapshot(ctx, repo, base, target)
+}
+
+func commitTree(commit *object.Commit) (*object.Tree, error) {
+	if commit == nil {
+		return new(object.Tree), nil
+	}
+	return commit.Tree()
+}
+
+func treeSnapshot(ctx context.Context, repo *git.Repository, base, target *object.Tree) ([]Change, error) {
 	diff, err := object.DiffTreeWithOptions(ctx, base, target, nil)
 	if err != nil {
 		return nil, err
@@ -65,109 +72,6 @@ func CommitSnapshot(ctx context.Context, repo *git.Repository, commit *object.Co
 		return nil, err
 	}
 	return changes, nil
-}
-
-// LocalSnapshot describes all changes from HEAD to the selected local scope.
-// An empty scope prefers staged changes when any are present.
-func LocalSnapshot(ctx context.Context, repo *git.Repository, scope Scope) ([]Change, Scope, error) {
-	repo, err := withActiveIndex(repo)
-	if err != nil {
-		return nil, "", err
-	}
-	wt, status, err := worktreeStatus(repo)
-	if err != nil {
-		return nil, "", err
-	}
-	if err := checkUnmerged(status); err != nil {
-		return nil, "", err
-	}
-	idx, err := repo.Storer.Index()
-	if err != nil {
-		return nil, "", err
-	}
-	entries, err := stagedEntriesByName(idx)
-	if err != nil {
-		return nil, "", err
-	}
-	if scope == "" {
-		scope = ScopeWorktree
-		if HasStagedChanges(status) {
-			scope = ScopeStaged
-		}
-	}
-	base, err := headTree(repo)
-	if err != nil {
-		return nil, "", err
-	}
-
-	changes, err := localChanges(ctx, repo, wt, base, scope, status, entries)
-	return changes, scope, err
-}
-
-func localChanges(ctx context.Context, repo *git.Repository, wt *git.Worktree, base *object.Tree, scope Scope, status git.Status, entries map[string]*index.Entry) ([]Change, error) {
-	var changes []Change
-	for path, state := range status {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		entry := entries[path]
-		if scope == ScopeStaged && !hasStagedPath(state, entry) {
-			continue
-		}
-		change, err := localChange(repo, wt, base, path, scope, state, entry)
-		if err != nil {
-			return nil, fmt.Errorf("read %q: %w", path, err)
-		}
-		if change.Source.Path != "" {
-			changes = append(changes, change)
-		}
-	}
-	sortChanges(changes)
-	if err := setBaseContext(repo, base, changes); err != nil {
-		return nil, err
-	}
-	return changes, nil
-}
-
-func headTree(repo *git.Repository) (*object.Tree, error) {
-	head, err := loadHead(repo)
-	if err != nil {
-		return nil, err
-	}
-	if head == nil {
-		return new(object.Tree), nil
-	}
-	return head.Tree()
-}
-
-func hasStagedPath(state *git.FileStatus, entry *index.Entry) bool {
-	switch state.Staging {
-	case git.Unmodified, git.Untracked:
-		return false
-	}
-	if entry == nil {
-		return true
-	}
-	return !entry.IntentToAdd
-}
-
-func hasWorktreeChange(state *git.FileStatus) bool {
-	return state.Worktree != git.Unmodified
-}
-
-func localChange(repo *git.Repository, wt *git.Worktree, base *object.Tree, path string, scope Scope, state *git.FileStatus, entry *index.Entry) (Change, error) {
-	before, err := treeEntry(base, path)
-	if err != nil {
-		return Change{}, err
-	}
-	if scope == ScopeWorktree && hasWorktreeChange(state) {
-		return worktreeChange(repo, wt, path, before, state)
-	}
-	var after object.TreeEntry
-	if entry != nil {
-		after = object.TreeEntry{Mode: entry.Mode, Hash: entry.Hash}
-	}
-	return snapshotChange(repo, path, before, after)
 }
 
 func sortChanges(changes []Change) {
@@ -223,26 +127,29 @@ func snapshotChange(repo *git.Repository, path string, before, after object.Tree
 	return change, nil
 }
 
-func worktreeChange(repo *git.Repository, wt *git.Worktree, path string, before object.TreeEntry, status *git.FileStatus) (Change, error) {
-	change := Change{Source: refactor.FileChange{Path: path}, Other: true}
+func worktreeChange(repo *git.Repository, wt *git.Worktree, path string, before object.TreeEntry, indexMode filemode.FileMode, trackExecBit bool) (Change, error) {
 	info, err := wt.Filesystem().Lstat(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		if before.Mode == filemode.Empty {
-			return Change{}, nil
-		}
-		if isRegularGoAddition(path, filemode.Empty, before.Mode) {
-			return readGoDeletion(repo, before, change)
-		}
-		return change, nil
-	}
-	if err != nil {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return snapshotChange(repo, path, before, object.TreeEntry{})
+	case err != nil:
 		return Change{}, err
+	}
+	change := Change{Source: refactor.FileChange{Path: path}, Other: true}
+	if info.IsDir() {
+		if indexMode == filemode.Submodule {
+			return change, nil
+		}
+		return snapshotChange(repo, path, before, object.TreeEntry{})
 	}
 	mode, err := filemode.NewFromOSFileMode(info.Mode())
 	if err != nil {
 		return change, nil
 	}
-	return readWorktreeChange(repo, wt, before, mode, status, change)
+	if !trackExecBit && isStagedFile(indexMode) && isStagedFile(mode) {
+		mode = indexMode
+	}
+	return readWorktreeChange(repo, wt, before, mode, change)
 }
 
 func readGoDeletion(repo *git.Repository, before object.TreeEntry, change Change) (Change, error) {
@@ -251,7 +158,7 @@ func readGoDeletion(repo *git.Repository, before object.TreeEntry, change Change
 	return change, err
 }
 
-func readWorktreeChange(repo *git.Repository, wt *git.Worktree, before object.TreeEntry, mode filemode.FileMode, status *git.FileStatus, change Change) (Change, error) {
+func readWorktreeChange(repo *git.Repository, wt *git.Worktree, before object.TreeEntry, mode filemode.FileMode, change Change) (Change, error) {
 	path := change.Source.Path
 	if isRegularGoAddition(path, before.Mode, mode) {
 		source, err := readWorktreeFile(wt, path)
@@ -262,9 +169,6 @@ func readWorktreeChange(repo *git.Repository, wt *git.Worktree, before object.Tr
 		return symlinkChange(repo, wt, before, change)
 	}
 	if !isStagedFile(before.Mode) || !isStagedFile(mode) {
-		return change, nil
-	}
-	if !isGoFile(path) && !hasStagedPath(status, nil) {
 		return change, nil
 	}
 	return readRegularWorktreeChange(repo, wt, before, mode, change)
