@@ -28,8 +28,10 @@ func ReplayPackage(changes []FileChange) (map[string][]byte, []Refactoring) {
 		}
 		var edits []sourceEdit
 		_, aligned := alignTokens(scanSource(c.path, c.before), scanSource(c.path, c.after))
-		for _, rewrite := range inlineReturnCalls(c, aligned) {
-			edits, findings = addRewrite(edits, findings, rewrite)
+		for _, match := range [...]structuralMatcher{unusedFunctions, inlineReturnCalls} {
+			for _, rewrite := range match(c, aligned) {
+				edits, findings = addRewrite(edits, findings, rewrite)
+			}
 		}
 		if len(edits) != 0 {
 			sources[c.path] = applySourceEdits(c.before, edits)

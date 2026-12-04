@@ -29,7 +29,7 @@ func removeUnusedFunction(c *syntaxContext, fn *ast.FuncDecl, previous token.Pos
 		return sourceRewrite{}, false
 	case !unreferencedLocalFunction(c, fn):
 		return sourceRewrite{}, false
-	case targets[fn.Name.Name] != nil:
+	case functionStillDeclared(c, targets, fn.Name.Name):
 		return sourceRewrite{}, false
 	}
 	start, end := c.offset(previous), c.offset(fn.End())
@@ -41,6 +41,13 @@ func removeUnusedFunction(c *syntaxContext, fn *ast.FuncDecl, previous token.Pos
 	}
 	finding := syntaxRewrite{c.path, posLine(c.positions, fn.Pos()), "unusedfunc", "analyzer unusedfunc"}
 	return sourceRewrite{edits: []sourceEdit{{start, end, ""}}, finding: finding}, true
+}
+
+func functionStillDeclared(c *syntaxContext, local map[string]*ast.FuncDecl, name string) bool {
+	if c.packageReplay != nil {
+		return c.targetBindings().pkg.Scope().Lookup(name) != nil
+	}
+	return local[name] != nil
 }
 
 func endsSourceLine(tail []byte) bool {
@@ -71,6 +78,9 @@ func privateFunction(c *syntaxContext, fn *ast.FuncDecl) bool {
 		return false
 	case ast.IsExported(name):
 		return false
+	}
+	if c.packageReplay != nil {
+		return true
 	}
 	return c.baseSiblingReference == nil || !c.baseSiblingReference(c.file.Name.Name, name)
 }
