@@ -1,7 +1,6 @@
 {
   "origin": "gopls codeaction -exec -w -kind=refactor.rewrite.moveParamLeft sample.go:3:24",
   "role": "standalone",
-  "difficulty": "3 (verify argument permutation in a sibling file against the signature change)",
   "findings": [
     {
       "kind": "move-parameter-left",

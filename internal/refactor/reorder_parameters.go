@@ -41,13 +41,13 @@ func reorderParameters(c *syntaxContext, aligned []alignedToken, before, after *
 	if !ok {
 		return sourceRewrite{}, false
 	}
-	calls, ok := reorderCallEdits(c, aligned, before, after, order)
-	if !ok {
-		return sourceRewrite{}, false
-	}
 	kind, description := parameterOrderFinding(order)
 	finding := syntaxRewrite{c.path, posLine(c.afterPositions, after.Pos()), kind, description}
-	return sourceRewrite{edits: append(params, calls...), finding: finding}, true
+	rewrite := sourceRewrite{edits: params, finding: finding}
+	if !reorderCallEdits(c, aligned, before, after, order, &rewrite) {
+		return sourceRewrite{}, false
+	}
+	return rewrite, true
 }
 
 func parameterOrder(c *syntaxContext, base, target []namedParameter) []int {
@@ -99,20 +99,19 @@ func singleNamedFields(fields ...*ast.Field) bool {
 	return true
 }
 
-func reorderCallEdits(c *syntaxContext, aligned []alignedToken, before, after *ast.FuncDecl, order []int) ([]sourceEdit, bool) {
+func reorderCallEdits(c *syntaxContext, aligned []alignedToken, before, after *ast.FuncDecl, order []int, rewrite *sourceRewrite) bool {
 	calls, ok := signatureCalls(c, aligned, before, after)
 	if !ok {
-		return nil, false
+		return false
 	}
-	var edits []sourceEdit
 	for _, call := range calls {
-		next, ok := reorderCallArguments(c, call.base, call.target, order)
-		if !ok {
-			return nil, false
+		edits, ok := reorderCallArguments(call.file, call.base, call.target, order)
+		if !ok || !plainReorderedSlots(call.file, edits) {
+			return false
 		}
-		edits = append(edits, next...)
+		rewrite.addEdits(c.path, call.file.path, edits...)
 	}
-	return edits, plainReorderedSlots(c, edits)
+	return true
 }
 
 func reorderCallArguments(c *syntaxContext, call, updated *ast.CallExpr, order []int) ([]sourceEdit, bool) {
