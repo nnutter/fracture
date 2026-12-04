@@ -137,6 +137,27 @@ func TestCheckSelectsStagedOrWorktree(t *testing.T) {
 	assert.Contains(t, stdout, "No supported refactors mixed with other edits in worktree")
 }
 
+func TestCheckStagedUsesGitIndexFile(t *testing.T) {
+	repo, dir := newRepo(t)
+	write(t, repo, "a.go", originalSource)
+	commit(t, repo, "first")
+	write(t, repo, "a.go", mixedSource)
+	stage(t, repo, "a.go")
+
+	indexPath := filepath.Join(".git", "commit-index")
+	require.NoError(t, os.Rename(filepath.Join(dir, ".git", "index"), filepath.Join(dir, indexPath)))
+	write(t, repo, "a.go", renamedSource)
+	stage(t, repo, "a.go")
+	t.Chdir(dir)
+	t.Setenv("GIT_INDEX_FILE", indexPath)
+
+	stdout, stderr, code := run(t, "check", "--scope", "staged")
+	assert.Equal(t, 1, code, "%s%s", stdout, stderr)
+	assert.Empty(t, stderr)
+	assert.Contains(t, stdout, "rename variable old to next")
+	assert.Contains(t, stdout, "Other edits in a.go")
+}
+
 func TestCheckFailsWithoutReportingInvalidInput(t *testing.T) {
 	t.Parallel()
 	repo, dir := newRepo(t)

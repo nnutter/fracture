@@ -70,6 +70,10 @@ func CommitSnapshot(ctx context.Context, repo *git.Repository, commit *object.Co
 // LocalSnapshot describes all changes from HEAD to the selected local scope.
 // An empty scope prefers staged changes when any are present.
 func LocalSnapshot(ctx context.Context, repo *git.Repository, scope Scope) ([]Change, Scope, error) {
+	repo, err := withActiveIndex(repo)
+	if err != nil {
+		return nil, "", err
+	}
 	wt, status, err := worktreeStatus(repo)
 	if err != nil {
 		return nil, "", err
