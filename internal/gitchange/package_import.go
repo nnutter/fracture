@@ -23,14 +23,19 @@ func baseImportFiles(repo *git.Repository, base *object.Tree, context baseModule
 	case owner != context:
 		return nil
 	}
+	return baseDirectorySources(repo, base, dir, packageSource)
+}
+
+func baseDirectorySources(repo *git.Repository, base *object.Tree, dir string, include func(string) bool) []refactor.PackageFile {
 	tree := base
+	var err error
 	if dir != "." {
 		tree, err = base.Tree(dir)
 		if err != nil {
 			return nil
 		}
 	}
-	return packageSources(repo, tree)
+	return packageSources(repo, tree, include)
 }
 
 func moduleImportDir(context baseModule, importPath string) (string, bool) {
@@ -50,10 +55,10 @@ func moduleImportDir(context baseModule, importPath string) (string, bool) {
 	return path.Join(context.dir, relative), true
 }
 
-func packageSources(repo *git.Repository, tree *object.Tree) []refactor.PackageFile {
+func packageSources(repo *git.Repository, tree *object.Tree, include func(string) bool) []refactor.PackageFile {
 	var files []refactor.PackageFile
 	for _, entry := range tree.Entries {
-		if !packageSource(entry.Name) {
+		if !include(entry.Name) {
 			continue
 		}
 		if !isStagedFile(entry.Mode) {

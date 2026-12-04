@@ -1,7 +1,6 @@
 {
   "origin": "gopls codeaction -exec -w -kind=refactor.inline.call caller.go:3:33",
   "role": "standalone",
-  "difficulty": "3 (resolve the call and use the body from an unchanged sibling file)",
   "findings": [
     {
       "kind": "inline-call",

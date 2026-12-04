@@ -63,6 +63,8 @@ type FileChange struct {
 	BaseSiblingReference func(packageName, name string) bool
 	// BaseImport supplies package files for an import in the base module.
 	BaseImport func(importPath string) []PackageFile
+	// BasePackage supplies the Go files in the base directory.
+	BasePackage func() []PackageFile
 }
 
 // PackageFile is a Go source file from an imported base package.

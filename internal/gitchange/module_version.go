@@ -3,6 +3,7 @@ package gitchange
 import (
 	"fmt"
 	"path"
+	"sync"
 
 	"github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing/filemode"
@@ -16,6 +17,7 @@ func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) e
 	type packageContext struct {
 		module baseModule
 		names  basePackageNames
+		load   func() []refactor.PackageFile
 	}
 	packages := make(map[string]packageContext)
 	for i := range changes {
@@ -31,7 +33,9 @@ func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) e
 			if err != nil {
 				return err
 			}
-			pkg = packageContext{module, basePackageLookup(repo, base, dir)}
+			pkg = packageContext{module, basePackageLookup(repo, base, dir), sync.OnceValue(func() []refactor.PackageFile {
+				return baseDirectorySources(repo, base, dir, isGoFile)
+			})}
 			packages[dir] = pkg
 		}
 		if change.DeletedGo {
@@ -43,6 +47,7 @@ func setBaseContext(repo *git.Repository, base *object.Tree, changes []Change) e
 		source.BaseImport = func(importPath string) []refactor.PackageFile {
 			return baseImportFiles(repo, base, pkg.module, importPath)
 		}
+		source.BasePackage = pkg.load
 		source.BaseDeclares = pkg.names.declares
 		filename := path.Base(source.Path)
 		source.BaseSiblingReference = func(packageName, name string) bool {

@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"maps"
+	"path"
 
 	"github.com/nnutter/fracture/internal/gitchange"
 	"github.com/nnutter/fracture/internal/refactor"
@@ -35,6 +37,7 @@ func Build(ctx context.Context, changes []gitchange.Change) (Plan, error) {
 			return Plan{}, err
 		}
 	}
+	replayPackageEdits(changes, &plan)
 	for _, change := range changes {
 		if err := ctx.Err(); err != nil {
 			return Plan{}, err
@@ -71,5 +74,30 @@ func hasResidualChange(change gitchange.Change, moved bool, intermediate []byte)
 		return false
 	default:
 		return change.Other
+	}
+}
+
+// Package bindings describe the original snapshots. Leave directories
+// already affected by a relocation to the file-level replay.
+func replayPackageEdits(changes []gitchange.Change, plan *Plan) {
+	packages := make(map[string][]refactor.FileChange)
+	blocked := make(map[string]bool)
+	for _, change := range changes {
+		source := change.Source
+		dir := path.Dir(source.Path)
+		if _, moved := plan.Sources[source.Path]; moved {
+			blocked[dir] = true
+		}
+		if len(source.Before)+len(source.After) != 0 {
+			packages[dir] = append(packages[dir], source)
+		}
+	}
+	for dir, files := range packages {
+		if blocked[dir] {
+			continue
+		}
+		sources, findings := refactor.ReplayPackage(files)
+		maps.Copy(plan.Sources, sources)
+		plan.Findings = append(plan.Findings, findings...)
 	}
 }

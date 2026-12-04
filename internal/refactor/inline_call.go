@@ -163,7 +163,19 @@ func inlineOperandsMatch(arg ast.Expr, donor *ast.BinaryExpr, use ast.Expr, targ
 
 func replayInlineExpression(c *syntaxContext, call *ast.CallExpr, donor, use ast.Expr, finding syntaxRewrite) (sourceRewrite, bool) {
 	start, end := c.offset(call.Pos()), c.offset(call.End())
-	prefix := c.before[c.offset(donor.Pos()):c.offset(use.Pos())]
-	suffix := c.before[c.offset(use.End()):c.offset(donor.End())]
+	donorSource := c.before
+	if c.packageReplay != nil {
+		donorPath := c.positions.File(donor.Pos()).Name()
+		if donorPath == c.path {
+			return sourceRewrite{}, false
+		}
+		donorFile := c.packageReplay.files[donorPath]
+		if donorFile == nil {
+			return sourceRewrite{}, false
+		}
+		donorSource = donorFile.before
+	}
+	prefix := donorSource[c.offset(donor.Pos()):c.offset(use.Pos())]
+	suffix := donorSource[c.offset(use.End()):c.offset(donor.End())]
 	return replaceOperandWrapper(c, start, end, call.Args, prefix, suffix, finding)
 }

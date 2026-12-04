@@ -1,9 +1,11 @@
 package refactor
 
 import (
+	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
+	"maps"
 )
 
 // ApplyLocalRenames replays supported local renames on the before source.
@@ -151,6 +153,14 @@ func typeCheckLocals(file *ast.File, fset *token.FileSet) localBindings {
 }
 
 func typeCheckFile(file *ast.File, fset *token.FileSet, importer types.Importer) localBindings {
+	bindings, _ := typeCheckFiles([]*ast.File{file}, fset, importer)
+	return bindings
+}
+
+func typeCheckFiles(files []*ast.File, fset *token.FileSet, importer types.Importer) (localBindings, error) {
+	if len(files) == 0 {
+		return localBindings{}, fmt.Errorf("no files to type-check")
+	}
 	info := types.Info{
 		Defs:       make(map[*ast.Ident]types.Object),
 		Uses:       make(map[*ast.Ident]types.Object),
@@ -163,6 +173,10 @@ func typeCheckFile(file *ast.File, fset *token.FileSet, importer types.Importer)
 	// This file may reference imports or other files in its package. Retain
 	// partial type information and require every edited name to resolve.
 	config := types.Config{Error: func(error) {}, Importer: importer}
-	pkg, _ := config.Check(file.Name.Name, fset, []*ast.File{file}, &info)
-	return localBindings{fset: fset, funcs: collectFuncs(file), info: info, pkg: pkg}
+	pkg, err := config.Check(files[0].Name.Name, fset, files, &info)
+	funcs := make(map[string]*ast.FuncDecl)
+	for _, file := range files {
+		maps.Copy(funcs, collectFuncs(file))
+	}
+	return localBindings{fset: fset, funcs: funcs, info: info, pkg: pkg}, err
 }

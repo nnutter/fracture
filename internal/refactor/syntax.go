@@ -10,6 +10,7 @@ import (
 )
 
 type syntaxContext struct {
+	packageReplay        *packageReplay
 	path                 string
 	before, after        []byte
 	file                 *ast.File
