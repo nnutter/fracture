@@ -9,7 +9,9 @@ import (
 // RenameMovedPackage replays the package identifier in a relocated base file.
 // Directory membership and importers are checked by the caller.
 func RenameMovedPackage(source, destination FileChange) FileExtraction {
-	c := new(syntaxContext{path: source.Path, before: source.Before, after: destination.After})
+	imports := acquireImportCache()
+	defer releaseImportCache(imports)
+	c := new(syntaxContext{path: source.Path, before: source.Before, after: destination.After, imports: imports})
 	if !c.parse() || !c.parseAfter() {
 		return FileExtraction{}
 	}

@@ -18,8 +18,10 @@ type DeclarationMove struct {
 // MoveDeclaration replays an independent declaration appended to an existing
 // file in another package. Both source edits belong to the same finding.
 func MoveDeclaration(source, destination FileChange) DeclarationMove {
-	from := new(syntaxContext{path: source.Path, before: source.Before, after: source.After})
-	to := new(syntaxContext{path: destination.Path, before: destination.Before, after: destination.After, baseDeclares: destination.BaseDeclares})
+	imports := acquireImportCache()
+	defer releaseImportCache(imports)
+	from := new(syntaxContext{path: source.Path, before: source.Before, after: source.After, imports: imports})
+	to := new(syntaxContext{path: destination.Path, before: destination.Before, after: destination.After, baseDeclares: destination.BaseDeclares, imports: imports})
 	if !comparableDeclarationMove(from, to) {
 		return DeclarationMove{}
 	}

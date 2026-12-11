@@ -12,17 +12,19 @@ import (
 type snapshotImports struct {
 	load     func(string) []PackageFile
 	packages map[string]*types.Package
+	standard *standardImports
 }
 
-func newSnapshotImports(load func(string) []PackageFile) types.Importer {
-	if load == nil {
-		return replayImports
+func newSnapshotImports(cache *importCache, load func(string) []PackageFile) types.Importer {
+	return &snapshotImports{
+		load:     load,
+		packages: make(map[string]*types.Package),
+		standard: cache.standard,
 	}
-	return new(snapshotImports{load, make(map[string]*types.Package)})
 }
 
 func (i *snapshotImports) Import(path string) (*types.Package, error) {
-	if pkg, err := replayImports.Import(path); err == nil {
+	if pkg, err := i.standard.Import(path); err == nil {
 		return pkg, nil
 	}
 	if pkg, known := i.packages[path]; known {

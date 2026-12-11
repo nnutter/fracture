@@ -17,6 +17,8 @@ import (
 // Replay applies verified refactorings to the before source. The difference
 // between the result and the after source is the remaining edit.
 func Replay(change FileChange) ([]byte, []Refactoring, error) {
+	imports := acquireImportCache()
+	defer releaseImportCache(imports)
 	source, renames, err := ApplyLocalRenames(change)
 	if err != nil {
 		return nil, nil, err
@@ -25,7 +27,7 @@ func Replay(change FileChange) ([]byte, []Refactoring, error) {
 	for _, rename := range renames {
 		findings = append(findings, rename)
 	}
-	edits, rewrites := syntaxEdits(change, source)
+	edits, rewrites := syntaxEdits(change, source, imports)
 	findings = append(findings, rewrites...)
 	sortRefactorings(findings)
 	return applySourceEdits(source, edits), findings, nil
@@ -184,7 +186,7 @@ func alignTokens(before, after []sourceToken) ([]tokenChange, []alignedToken) {
 	return changes, aligned
 }
 
-func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
+func syntaxEdits(file FileChange, before []byte, imports *importCache) ([]sourceEdit, []Refactoring) {
 	path, after := file.Path, file.After
 	if len(before) == 0 {
 		return nil, nil
@@ -201,6 +203,7 @@ func syntaxEdits(file FileChange, before []byte) ([]sourceEdit, []Refactoring) {
 		path: path, before: before, after: after,
 		moduleGoVersion: file.ModuleGoVersion, baseDeclares: file.BaseDeclares,
 		baseSiblingReference: file.BaseSiblingReference, baseImport: file.BaseImport,
+		imports: imports,
 	})
 	matchers := [...]syntaxMatcher{
 		deMorganEdit, boolComparisonEdit, quoteEdit, anyEdit,

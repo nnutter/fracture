@@ -5,23 +5,24 @@ import (
 	"go/ast"
 	"go/importer"
 	"go/types"
-	"sync"
 )
 
-// Resolve only the standard packages used by typed replay. Each source
-// snapshot is checked in memory, without loading the checkout's dependencies.
-var replayImports = new(standardImports{importer: importer.Default()})
+// newStandardImports resolves only the standard packages used by typed replay.
+// Each source snapshot is checked in memory, without loading the checkout's
+// dependencies.
+func newStandardImports() *standardImports {
+	return &standardImports{importer: importer.Default()}
+}
 
+// standardImports belongs to one importCache and is not safe for concurrent
+// use.
 type standardImports struct {
-	mu       sync.Mutex
 	importer types.Importer
 }
 
 func (i *standardImports) Import(path string) (*types.Package, error) {
 	switch path {
 	case "bytes", "context", "errors", "fmt", "go/types", "io", "io/fs", "maps", "net/http", "reflect", "slices", "sort", "strings", "sync", "sync/atomic", "testing", "time", "unsafe":
-		i.mu.Lock()
-		defer i.mu.Unlock()
 		return i.importer.Import(path)
 	default:
 		return nil, fmt.Errorf("replay does not resolve import %q", path)
