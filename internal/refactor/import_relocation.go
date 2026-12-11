@@ -9,7 +9,9 @@ import (
 // ReplayPackageImport updates the import path and its bound qualifiers after
 // relocating a package. The original selectors and their operands stay intact.
 func ReplayPackageImport(change FileChange, from, to string, relocated PackageFile) ([]byte, bool) {
-	c := relocationContext(change, to, []PackageFile{relocated})
+	imports := acquireImportCache()
+	defer releaseImportCache(imports)
+	c := relocationContext(change, to, []PackageFile{relocated}, imports)
 	return replayRetargetedImport(c, from, to)
 }
 
@@ -48,7 +50,7 @@ func retargetQualifiers(c *syntaxContext, old, updated *types.PkgName) ([]source
 	return bindingRenameEdits(c, old, updated)
 }
 
-func relocationContext(change FileChange, path string, sources []PackageFile) *syntaxContext {
+func relocationContext(change FileChange, path string, sources []PackageFile, imports *importCache) *syntaxContext {
 	load := func(importPath string) []PackageFile {
 		if importPath == path {
 			return sources
@@ -58,7 +60,7 @@ func relocationContext(change FileChange, path string, sources []PackageFile) *s
 		}
 		return change.BaseImport(importPath)
 	}
-	return new(syntaxContext{path: change.Path, before: change.Before, after: change.After, baseImport: load, baseDeclares: change.BaseDeclares})
+	return new(syntaxContext{path: change.Path, before: change.Before, after: change.After, baseImport: load, baseDeclares: change.BaseDeclares, imports: imports})
 }
 
 func boundImport(bindings *localBindings, file *ast.File, path string) (*ast.ImportSpec, *types.PkgName) {
@@ -137,7 +139,9 @@ func importPathEdit(c *syntaxContext, from *ast.ImportSpec, path string) sourceE
 // ReplayDeclarationImport follows a moved declaration through paired selectors.
 // It can substitute an import if every use of its binding follows the move.
 func ReplayDeclarationImport(change FileChange, from, to, name string, destination []PackageFile) ([]byte, bool) {
-	c := relocationContext(change, to, destination)
+	imports := acquireImportCache()
+	defer releaseImportCache(imports)
+	c := relocationContext(change, to, destination, imports)
 	if !c.parse() {
 		return nil, false
 	}

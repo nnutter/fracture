@@ -17,7 +17,9 @@ type packageReplay struct {
 // ReplayPackage replays supported refactors that need bindings from siblings.
 // The changes must belong to one directory in the base snapshot.
 func ReplayPackage(changes []FileChange) (map[string][]byte, []Refactoring) {
-	pkg := loadPackageReplay(changes)
+	imports := acquireImportCache()
+	defer releaseImportCache(imports)
+	pkg := loadPackageReplay(changes, imports)
 	if pkg == nil {
 		return nil, nil
 	}
@@ -65,7 +67,7 @@ func acceptPackageRewrite(edits map[string][]sourceEdit, rewrite sourceRewrite) 
 	return true
 }
 
-func loadPackageReplay(changes []FileChange) *packageReplay {
+func loadPackageReplay(changes []FileChange, imports *importCache) *packageReplay {
 	if len(changes) == 0 {
 		return nil
 	}
@@ -81,7 +83,7 @@ func loadPackageReplay(changes []FileChange) *packageReplay {
 	pkg := new(packageReplay{files: make(map[string]*syntaxContext)})
 	for _, source := range sources {
 		name := path.Join(dir, source.Name)
-		pkg.files[name] = new(syntaxContext{path: name, before: source.Source, after: source.Source, packageReplay: pkg})
+		pkg.files[name] = new(syntaxContext{path: name, before: source.Source, after: source.Source, packageReplay: pkg, imports: imports})
 	}
 	for _, change := range changes {
 		c := pkg.files[change.Path]
@@ -90,7 +92,7 @@ func loadPackageReplay(changes []FileChange) *packageReplay {
 		}
 		c.after = change.After
 	}
-	if !pkg.bind(newSnapshotImports(first.BaseImport)) {
+	if !pkg.bind(newSnapshotImports(imports, first.BaseImport)) {
 		return nil
 	}
 	return pkg

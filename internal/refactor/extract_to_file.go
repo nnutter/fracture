@@ -18,11 +18,13 @@ type FileExtraction struct {
 // ExtractToFile replays the move using the base declaration. Edits to that
 // declaration in the new file remain in the second change.
 func ExtractToFile(source, destination FileChange) FileExtraction {
-	c := new(syntaxContext{path: source.Path, before: source.Before, after: source.After})
+	imports := acquireImportCache()
+	defer releaseImportCache(imports)
+	c := new(syntaxContext{path: source.Path, before: source.Before, after: source.After, imports: imports})
 	if !c.parse() || !c.parseAfter() {
 		return FileExtraction{}
 	}
-	target := new(syntaxContext{path: destination.Path, after: destination.After})
+	target := new(syntaxContext{path: destination.Path, after: destination.After, imports: imports})
 	if !target.parseAfter() || !comparableFileExtraction(c, target) {
 		return FileExtraction{}
 	}

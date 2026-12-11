@@ -24,6 +24,7 @@ type syntaxContext struct {
 	baseDeclares         func(packageName, name string) bool
 	baseSiblingReference func(packageName, name string) bool
 	baseImport           func(importPath string) []PackageFile
+	imports              *importCache
 }
 
 func (c *syntaxContext) afterOffset(pos token.Pos) int {
@@ -52,7 +53,7 @@ func (c *syntaxContext) isPredeclared(name string, object types.Object) bool {
 
 func (c *syntaxContext) localBindings() *localBindings {
 	if c.bindings == nil {
-		c.bindings = new(typeCheckFile(c.file, c.positions, newSnapshotImports(c.baseImport)))
+		c.bindings = new(typeCheckFile(c.file, c.positions, newSnapshotImports(c.imports, c.baseImport)))
 	}
 	return c.bindings
 }
@@ -117,7 +118,7 @@ func (c *syntaxContext) sameNode(before, after ast.Node) bool {
 
 func (c *syntaxContext) targetBindings() *localBindings {
 	if c.afterBindings == nil {
-		c.afterBindings = new(typeCheckFile(c.afterFile, c.afterPositions, newSnapshotImports(c.baseImport)))
+		c.afterBindings = new(typeCheckFile(c.afterFile, c.afterPositions, newSnapshotImports(c.imports, c.baseImport)))
 	}
 	return c.afterBindings
 }
