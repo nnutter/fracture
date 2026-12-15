@@ -46,7 +46,27 @@ func (o *options) RunE(cmd *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
+	o.recordResult(result)
 	return report(cmd.OutOrStdout(), result)
+}
+
+func (o *options) recordResult(result split.FixResult) {
+	if o.dryRun {
+		if !result.Plan.Mixed() {
+			return
+		}
+		for _, edit := range result.Plan.Findings {
+			o.metrics.AddReported(string(edit.Kind()))
+		}
+		return
+	}
+	if result.Tip.IsZero() {
+		return
+	}
+	o.metrics.SetFilesFixed(len(result.Plan.Sources))
+	for _, edit := range result.Plan.Findings {
+		o.metrics.AddFixed(string(edit.Kind()))
+	}
 }
 
 // NewCommand creates the fix subcommand.

@@ -91,6 +91,7 @@ func (o *options) checkLocal(ctx context.Context, repo *git.Repository, out io.W
 	if err := writeReport(out, o.format, scope, hash, plan); err != nil {
 		return err
 	}
+	o.recordReported(plan)
 	if plan.Mixed() {
 		return ErrMixed
 	}
@@ -127,6 +128,7 @@ func (o *options) checkRange(ctx context.Context, repo *git.Repository, out io.W
 			return fmt.Errorf("inspect commit %s: %w", commit.Hash, err)
 		}
 		reports = append(reports, newReport(gitchange.ScopeCommit, commit.Hash.String(), plan))
+		o.recordReported(plan)
 		mixed = mixed || plan.Mixed()
 	}
 	if err := writeRangeReport(out, o.format, revision, reports); err != nil {
@@ -136,6 +138,15 @@ func (o *options) checkRange(ctx context.Context, repo *git.Repository, out io.W
 		return ErrMixed
 	}
 	return nil
+}
+
+func (o *options) recordReported(plan split.Plan) {
+	if !plan.Mixed() {
+		return
+	}
+	for _, edit := range plan.Findings {
+		o.metrics.AddReported(string(edit.Kind()))
+	}
 }
 
 // NewCommand creates the check subcommand.

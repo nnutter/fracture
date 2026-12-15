@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -53,7 +54,145 @@ func TestCheckRecordsRunMetrics(t *testing.T) {
 	assert.Equal(t, 1, ev.Packages)
 	assert.Equal(t, 0, ev.FixPasses)
 	assert.Equal(t, 0, ev.FilesFixed)
-	assert.NotNil(t, ev.Analyzers)
+	assert.Equal(t, map[string]metrics.AnalyzerStats{
+		"rename-variable": {Diagnostics: 1, SuggestedFixes: 1},
+	}, ev.Analyzers)
+}
+
+func TestCheckMetricsReportsEachRefactorKind(t *testing.T) {
+	repo, dir := newMetricsRepo(t)
+	writeRepoFile(t, repo, "go.mod", "module example.com/sample\n\ngo 1.27\n")
+	writeRepoFile(t, repo, "a.go", metricsOriginalSource)
+	writeRepoFile(t, repo, "b.go", "package p\nfunc g() interface{} { return 1 }\n")
+	commitRepo(t, repo, "first")
+	writeRepoFile(t, repo, "a.go", metricsMixedSource)
+	writeRepoFile(t, repo, "b.go", "package p\nfunc g() any { return 2 }\n")
+	path := setupMetricsEnv(t)
+
+	stdout, stderr, code := runCLI(t, "check", "--repo", dir, "--format", "json")
+	require.Equal(t, 1, code, stdout+stderr)
+	assert.Empty(t, stderr)
+
+	events := readMetricEvents(t, path)
+	require.Len(t, events, 1)
+	assert.Equal(t, 2, events[0].Packages)
+	assert.Equal(t, map[string]metrics.AnalyzerStats{
+		"rename-variable": {Diagnostics: 1, SuggestedFixes: 1},
+		"any":             {Diagnostics: 1, SuggestedFixes: 1},
+	}, events[0].Analyzers)
+}
+
+func TestCheckMetricsDoesNotCountUnreportedRefactors(t *testing.T) {
+	repo, dir := newMetricsRepo(t)
+	writeRepoFile(t, repo, "a.go", metricsOriginalSource)
+	commitRepo(t, repo, "first")
+	writeRepoFile(t, repo, "a.go", "package p\nfunc f() int { next := 1; return next + 2 }\n")
+	path := setupMetricsEnv(t)
+
+	stdout, stderr, code := runCLI(t, "check", "--repo", dir)
+	require.Equal(t, 0, code, stdout+stderr)
+	assert.Empty(t, stderr)
+
+	events := readMetricEvents(t, path)
+	require.Len(t, events, 1)
+	assert.Equal(t, 0, events[0].ExitCode)
+	assert.Empty(t, events[0].Analyzers)
+}
+
+func TestCheckRangeMetricsAccumulate(t *testing.T) {
+	repo, dir := newMetricsRepo(t)
+	writeRepoFile(t, repo, "a.go", metricsOriginalSource)
+	base := commitRepo(t, repo, "first")
+	writeRepoFile(t, repo, "a.go", metricsMixedSource)
+	commitRepo(t, repo, "second")
+	writeRepoFile(t, repo, "a.go", "package p\nfunc f() int { old := 1; return old + 4 }\n")
+	commitRepo(t, repo, "third")
+	path := setupMetricsEnv(t)
+
+	stdout, stderr, code := runCLI(t, "check", "--repo", dir, base.String()+"...HEAD", "--format", "json")
+	require.Equal(t, 1, code, stdout+stderr)
+	assert.Empty(t, stderr)
+
+	events := readMetricEvents(t, path)
+	require.Len(t, events, 1)
+	ev := events[0]
+	assert.Equal(t, "sample", ev.Repo)
+	assert.Equal(t, 2, ev.Packages)
+	assert.Equal(t, map[string]metrics.AnalyzerStats{
+		"rename-variable": {Diagnostics: 2, SuggestedFixes: 2},
+	}, ev.Analyzers)
+}
+
+func TestFixDryRunRecordsMetrics(t *testing.T) {
+	repo, dir := newMetricsRepo(t)
+	writeRepoFile(t, repo, "a.go", metricsOriginalSource)
+	commitRepo(t, repo, "first")
+	writeRepoFile(t, repo, "a.go", metricsMixedSource)
+	commitRepo(t, repo, "mixed")
+	path := setupMetricsEnv(t)
+
+	stdout, stderr, code := runCLI(t, "fix", "--dry-run", "--repo", dir)
+	require.Equal(t, 0, code, stdout+stderr)
+	assert.Empty(t, stderr)
+
+	events := readMetricEvents(t, path)
+	require.Len(t, events, 1)
+	ev := events[0]
+	assert.Equal(t, metrics.ModeFixDiff, ev.Mode)
+	assert.Equal(t, 0, ev.ExitCode)
+	assert.Equal(t, 1, ev.FixPasses)
+	assert.Equal(t, 0, ev.FilesFixed)
+	assert.Equal(t, map[string]metrics.AnalyzerStats{
+		"rename-variable": {Diagnostics: 1, SuggestedFixes: 1},
+	}, ev.Analyzers)
+}
+
+func TestFixCommitsRecordsMetrics(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is required to update the branch")
+	}
+	repo, dir := newMetricsRepo(t)
+	writeRepoFile(t, repo, "a.go", metricsOriginalSource)
+	commitRepo(t, repo, "first")
+	writeRepoFile(t, repo, "a.go", metricsMixedSource)
+	commitRepo(t, repo, "mixed")
+	path := setupMetricsEnv(t)
+
+	stdout, stderr, code := runCLI(t, "fix", "--repo", dir)
+	require.Equal(t, 0, code, stdout+stderr)
+	assert.Empty(t, stderr)
+
+	events := readMetricEvents(t, path)
+	require.Len(t, events, 1)
+	ev := events[0]
+	assert.Equal(t, metrics.ModeFixCommits, ev.Mode)
+	assert.Equal(t, 0, ev.ExitCode)
+	assert.Equal(t, 1, ev.FixPasses)
+	assert.Equal(t, 1, ev.FilesFixed)
+	assert.Equal(t, map[string]metrics.AnalyzerStats{
+		"rename-variable": {Fixed: 1},
+	}, ev.Analyzers)
+}
+
+func TestFixMetricsWithoutMixedChange(t *testing.T) {
+	repo, dir := newMetricsRepo(t)
+	writeRepoFile(t, repo, "a.go", metricsOriginalSource)
+	commitRepo(t, repo, "first")
+	writeRepoFile(t, repo, "a.go", "package p\nfunc f() int { next := 1; return next + 2 }\n")
+	commitRepo(t, repo, "pure rename")
+	path := setupMetricsEnv(t)
+
+	stdout, stderr, code := runCLI(t, "fix", "--repo", dir)
+	require.Equal(t, 0, code, stdout+stderr)
+	assert.Empty(t, stderr)
+
+	events := readMetricEvents(t, path)
+	require.Len(t, events, 1)
+	ev := events[0]
+	assert.Equal(t, metrics.ModeFixCommits, ev.Mode)
+	assert.Equal(t, 1, ev.FixPasses)
+	assert.Equal(t, 0, ev.FilesFixed)
+	assert.Empty(t, ev.Analyzers)
 }
 
 func TestCheckFailureRecordsMetrics(t *testing.T) {
