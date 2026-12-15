@@ -242,3 +242,12 @@ func Open(path string) (*git.Repository, error) {
 	}
 	return repo, nil
 }
+
+// WorktreeRoot returns the path of the repository's worktree.
+func WorktreeRoot(repo *git.Repository) (string, error) {
+	wt, err := repo.Worktree()
+	if err != nil {
+		return "", err
+	}
+	return wt.Filesystem().Root(), nil
+}

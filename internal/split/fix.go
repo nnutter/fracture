@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing"
@@ -23,7 +24,8 @@ type FixResult struct {
 }
 
 // Fix separates supported refactors from the rest of HEAD.
-func Fix(ctx context.Context, repo *git.Repository, dryRun bool) (FixResult, error) {
+func Fix(ctx context.Context, repo *git.Repository, dryRun bool, timing Timing) (FixResult, error) {
+	loadStart := time.Now()
 	branch, err := gitchange.CleanBranch(repo)
 	if err != nil {
 		return FixResult{}, err
@@ -39,10 +41,12 @@ func Fix(ctx context.Context, repo *git.Repository, dryRun bool) (FixResult, err
 	if err != nil {
 		return FixResult{}, err
 	}
-	plan, err := Build(ctx, changes)
+	recordLoad(timing, loadStart)
+	plan, err := Build(ctx, changes, timing)
 	if err != nil {
 		return FixResult{}, err
 	}
+	recordFixPass(timing)
 	result := FixResult{Original: original.Hash, Plan: plan}
 	if !plan.Mixed() {
 		return result, nil
@@ -54,6 +58,18 @@ func Fix(ctx context.Context, repo *git.Repository, dryRun bool) (FixResult, err
 		return result, nil
 	}
 	return apply(ctx, repo, branch, original, result)
+}
+
+func recordLoad(timing Timing, start time.Time) {
+	if timing != nil {
+		timing.AddLoadDuration(time.Since(start))
+	}
+}
+
+func recordFixPass(timing Timing) {
+	if timing != nil {
+		timing.AddFixPass()
+	}
 }
 
 func validateRewrite(original *object.Commit) error {

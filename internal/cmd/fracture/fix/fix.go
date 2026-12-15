@@ -4,15 +4,18 @@ package fix
 import (
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/nnutter/fracture/internal/gitchange"
+	"github.com/nnutter/fracture/internal/metrics"
 	"github.com/nnutter/fracture/internal/split"
 )
 
 type options struct {
-	dryRun bool
+	dryRun  bool
+	metrics *metrics.Run
 }
 
 func (o *options) RunE(cmd *cobra.Command, _ []string) error {
@@ -25,11 +28,21 @@ func (o *options) RunE(cmd *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
+	if o.dryRun {
+		o.metrics.SetMode(metrics.ModeFixDiff)
+	} else {
+		o.metrics.SetMode(metrics.ModeFixCommits)
+	}
+	openStart := time.Now()
 	repo, err := gitchange.Open(path)
 	if err != nil {
 		return err
 	}
-	result, err := split.Fix(cmd.Context(), repo, o.dryRun)
+	o.metrics.AddLoadDuration(time.Since(openStart))
+	if root, rootErr := gitchange.WorktreeRoot(repo); rootErr == nil {
+		o.metrics.SetRepo(metrics.RepoIdentifier(root))
+	}
+	result, err := split.Fix(cmd.Context(), repo, o.dryRun, o.metrics)
 	if err != nil {
 		return err
 	}
@@ -37,8 +50,9 @@ func (o *options) RunE(cmd *cobra.Command, _ []string) error {
 }
 
 // NewCommand creates the fix subcommand.
-func NewCommand() *cobra.Command {
+func NewCommand(run *metrics.Run) *cobra.Command {
 	opts := new(options)
+	opts.metrics = run
 	cmd := new(cobra.Command{
 		Use:   "fix",
 		Short: "Split Go refactors out of HEAD",
