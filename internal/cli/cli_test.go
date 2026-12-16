@@ -19,6 +19,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestMain(m *testing.M) {
+	if err := os.Setenv("ANALYSIS_METRICS_DISABLE", "1"); err != nil {
+		panic(err)
+	}
+	os.Exit(m.Run())
+}
+
 const (
 	originalSource = "package p\nfunc f() int { old := 1; return old + 2 }\n"
 	renamedSource  = "package p\nfunc f() int { next := 1; return next + 2 }\n"

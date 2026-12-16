@@ -8,12 +8,14 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing/object"
 	"github.com/spf13/cobra"
 
 	"github.com/nnutter/fracture/internal/gitchange"
+	"github.com/nnutter/fracture/internal/metrics"
 	"github.com/nnutter/fracture/internal/split"
 )
 
@@ -21,11 +23,13 @@ import (
 var ErrMixed = errors.New("refactors mixed with other edits")
 
 type options struct {
-	staged bool
-	format string
+	staged  bool
+	format  string
+	metrics *metrics.Run
 }
 
 func (o *options) RunE(cmd *cobra.Command, args []string) error {
+	o.metrics.SetMode(metrics.ModeCheck)
 	switch o.format {
 	case "text", "json":
 	default:
@@ -35,9 +39,14 @@ func (o *options) RunE(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	openStart := time.Now()
 	repo, err := gitchange.Open(repoPath)
 	if err != nil {
 		return err
+	}
+	o.metrics.AddLoadDuration(time.Since(openStart))
+	if root, rootErr := gitchange.WorktreeRoot(repo); rootErr == nil {
+		o.metrics.SetRepo(metrics.RepoIdentifier(root))
 	}
 	ctx, out := cmd.Context(), cmd.OutOrStdout()
 	var revision string
@@ -54,6 +63,7 @@ func (o *options) RunE(cmd *cobra.Command, args []string) error {
 }
 
 func (o *options) checkLocal(ctx context.Context, repo *git.Repository, out io.Writer, revision string) error {
+	loadStart := time.Now()
 	var commit *object.Commit
 	var hash string
 	if revision != "" {
@@ -68,7 +78,9 @@ func (o *options) checkLocal(ctx context.Context, repo *git.Repository, out io.W
 	if err != nil {
 		return err
 	}
-	plan, err := split.Build(ctx, changes)
+	o.metrics.AddLoadDuration(time.Since(loadStart))
+	o.metrics.AddPackages(len(changes))
+	plan, err := split.Build(ctx, changes, o.metrics)
 	if err != nil {
 		return err
 	}
@@ -79,6 +91,7 @@ func (o *options) checkLocal(ctx context.Context, repo *git.Repository, out io.W
 	if err := writeReport(out, o.format, scope, hash, plan); err != nil {
 		return err
 	}
+	o.recordReported(plan)
 	if plan.Mixed() {
 		return ErrMixed
 	}
@@ -86,6 +99,7 @@ func (o *options) checkLocal(ctx context.Context, repo *git.Repository, out io.W
 }
 
 func (o *options) checkRange(ctx context.Context, repo *git.Repository, out io.Writer, revision, left, right string) error {
+	loadStart := time.Now()
 	start, err := gitchange.CommitAt(repo, left)
 	if err != nil {
 		return err
@@ -98,18 +112,23 @@ func (o *options) checkRange(ctx context.Context, repo *git.Repository, out io.W
 	if err != nil {
 		return err
 	}
+	o.metrics.AddLoadDuration(time.Since(loadStart))
 	reports := make([]report, 0, len(commits))
 	var mixed bool
 	for _, commit := range commits {
+		snapshotStart := time.Now()
 		changes, err := gitchange.CommitSnapshot(ctx, repo, commit)
 		if err != nil {
 			return fmt.Errorf("inspect commit %s: %w", commit.Hash, err)
 		}
-		plan, err := split.Build(ctx, changes)
+		o.metrics.AddLoadDuration(time.Since(snapshotStart))
+		o.metrics.AddPackages(len(changes))
+		plan, err := split.Build(ctx, changes, o.metrics)
 		if err != nil {
 			return fmt.Errorf("inspect commit %s: %w", commit.Hash, err)
 		}
 		reports = append(reports, newReport(gitchange.ScopeCommit, commit.Hash.String(), plan))
+		o.recordReported(plan)
 		mixed = mixed || plan.Mixed()
 	}
 	if err := writeRangeReport(out, o.format, revision, reports); err != nil {
@@ -121,9 +140,19 @@ func (o *options) checkRange(ctx context.Context, repo *git.Repository, out io.W
 	return nil
 }
 
+func (o *options) recordReported(plan split.Plan) {
+	if !plan.Mixed() {
+		return
+	}
+	for _, edit := range plan.Findings {
+		o.metrics.AddReported(string(edit.Kind()))
+	}
+}
+
 // NewCommand creates the check subcommand.
-func NewCommand() *cobra.Command {
+func NewCommand(run *metrics.Run) *cobra.Command {
 	opts := new(options)
+	opts.metrics = run
 	cmd := new(cobra.Command{
 		Use:   "check [<commit> | <commit>...<commit>]",
 		Short: "Report refactors mixed with other edits",

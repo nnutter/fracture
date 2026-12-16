@@ -26,6 +26,13 @@ Run `fracture fix` from a clean branch to split a mixed `HEAD` into a refactor c
 Fix requires an unsigned commit with exactly one parent and uses Git to update the branch and record the previous tip in the reflog.
 The final commit has the same tree as the original `HEAD`.
 
+## Analysis metrics
+
+`fracture check` and `fracture fix` append one JSON object per run to `$XDG_STATE_HOME/analysis-metrics/events.jsonl`, or to `~/.local/state/analysis-metrics/events.jsonl` when `XDG_STATE_HOME` is unset.
+The shared analysis-metrics schema records the mode, exit status, timing, analyzed files, and per-refactor diagnostic or fixed counts.
+Pass `--no-metrics` or set `ANALYSIS_METRICS_DISABLE=1` to skip recording, and set `ANALYSIS_METRICS_PATH` to write to another file.
+Set `ANALYSIS_CONTEXT` to label the invocation context; otherwise fracture records `ci`, `hook`, or `manual`.
+
 ## Releases
 
 Push a `v*` tag to cut a release.

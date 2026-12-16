@@ -8,10 +8,18 @@ import (
 	"maps"
 	"path"
 	"slices"
+	"time"
 
 	"github.com/nnutter/fracture/internal/gitchange"
 	"github.com/nnutter/fracture/internal/refactor"
 )
+
+// Timing receives phase measurements for a split run.
+type Timing interface {
+	AddAnalyzeDuration(time.Duration)
+	AddFixPass()
+	AddLoadDuration(time.Duration)
+}
 
 // Plan describes the intermediate sources and the paths with edits left over.
 type Plan struct {
@@ -29,7 +37,16 @@ func (p Plan) Mixed() bool {
 }
 
 // Build identifies supported refactorings and replays them on the base snapshot.
-func Build(ctx context.Context, changes []gitchange.Change) (Plan, error) {
+func Build(ctx context.Context, changes []gitchange.Change, timing Timing) (Plan, error) {
+	start := time.Now()
+	plan, err := build(ctx, changes)
+	if timing != nil {
+		timing.AddAnalyzeDuration(time.Since(start))
+	}
+	return plan, err
+}
+
+func build(ctx context.Context, changes []gitchange.Change) (Plan, error) {
 	plan := Plan{Sources: make(map[string][]byte)}
 	for _, replay := range [...]func(context.Context, []gitchange.Change, *Plan) error{
 		replayPackageRenames, replayDeclarationMoves, replayFileExtractions,

@@ -4,15 +4,18 @@ package fix
 import (
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/nnutter/fracture/internal/gitchange"
+	"github.com/nnutter/fracture/internal/metrics"
 	"github.com/nnutter/fracture/internal/split"
 )
 
 type options struct {
-	dryRun bool
+	dryRun  bool
+	metrics *metrics.Run
 }
 
 func (o *options) RunE(cmd *cobra.Command, _ []string) error {
@@ -25,20 +28,51 @@ func (o *options) RunE(cmd *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
+	if o.dryRun {
+		o.metrics.SetMode(metrics.ModeFixDiff)
+	} else {
+		o.metrics.SetMode(metrics.ModeFixCommits)
+	}
+	openStart := time.Now()
 	repo, err := gitchange.Open(path)
 	if err != nil {
 		return err
 	}
-	result, err := split.Fix(cmd.Context(), repo, o.dryRun)
+	o.metrics.AddLoadDuration(time.Since(openStart))
+	if root, rootErr := gitchange.WorktreeRoot(repo); rootErr == nil {
+		o.metrics.SetRepo(metrics.RepoIdentifier(root))
+	}
+	result, err := split.Fix(cmd.Context(), repo, o.dryRun, o.metrics)
 	if err != nil {
 		return err
 	}
+	o.recordResult(result)
 	return report(cmd.OutOrStdout(), result)
 }
 
+func (o *options) recordResult(result split.FixResult) {
+	if o.dryRun {
+		if !result.Plan.Mixed() {
+			return
+		}
+		for _, edit := range result.Plan.Findings {
+			o.metrics.AddReported(string(edit.Kind()))
+		}
+		return
+	}
+	if result.Tip.IsZero() {
+		return
+	}
+	o.metrics.SetFilesFixed(len(result.Plan.Sources))
+	for _, edit := range result.Plan.Findings {
+		o.metrics.AddFixed(string(edit.Kind()))
+	}
+}
+
 // NewCommand creates the fix subcommand.
-func NewCommand() *cobra.Command {
+func NewCommand(run *metrics.Run) *cobra.Command {
 	opts := new(options)
+	opts.metrics = run
 	cmd := new(cobra.Command{
 		Use:   "fix",
 		Short: "Split Go refactors out of HEAD",
