@@ -1,9 +1,11 @@
-package refactor
+package refactor_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 func TestDetectExtractVariable(t *testing.T) {
@@ -21,11 +23,11 @@ func f(a, b int) {
 	fmt.Println(sum)
 }
 `)
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	found := false
 	for _, r := range got {
-		if e, ok := r.(ExtractVariable); ok {
+		if e, ok := r.(refactor.ExtractVariable); ok {
 			if e.VarName != "sum" {
 				continue
 			}
@@ -54,11 +56,11 @@ func f(a, b int) {
 	fmt.Println(a + b)
 }
 `)
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	found := false
 	for _, r := range got {
-		if e, ok := r.(InlineVariable); ok {
+		if e, ok := r.(refactor.InlineVariable); ok {
 			if e.VarName != "sum" {
 				continue
 			}
@@ -73,10 +75,10 @@ func TestDetectNoExtractForNewCode(t *testing.T) {
 	t.Parallel()
 	before := []byte("package p\nfunc f(a int) int { return a }\n")
 	after := []byte("package p\nfunc f(a int) int { q := a * 2; return a + q }\n")
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	for _, r := range got {
-		_, isExtract := r.(ExtractVariable)
+		_, isExtract := r.(refactor.ExtractVariable)
 		require.False(t, isExtract, "unexpected extract: %v", r)
 	}
 }
@@ -85,10 +87,10 @@ func TestDetectNoExtractForTrivialLiteral(t *testing.T) {
 	t.Parallel()
 	before := []byte("package p\nfunc f() int { return 42 }\n")
 	after := []byte("package p\nfunc f() int { x := 42; return x }\n")
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	for _, r := range got {
-		_, isExtract := r.(ExtractVariable)
+		_, isExtract := r.(refactor.ExtractVariable)
 		require.False(t, isExtract, "trivial literal should not report: %v", r)
 	}
 }
@@ -114,10 +116,10 @@ func commit() int {
 	return h
 }
 `)
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	for _, r := range got {
-		_, isExtract := r.(ExtractVariable)
+		_, isExtract := r.(refactor.ExtractVariable)
 		require.False(t, isExtract, "naming a discarded result is not extract: %v", r)
 	}
 }
@@ -162,10 +164,10 @@ func observe(kind string) ([]int, string, error) {
 	}
 }
 `)
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	for _, r := range got {
-		_, isInline := r.(InlineVariable)
+		_, isInline := r.(refactor.InlineVariable)
 		require.False(t, isInline, "same-name switch locals are not inline: %v", r)
 	}
 }

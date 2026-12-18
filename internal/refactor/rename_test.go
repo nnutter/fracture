@@ -1,9 +1,11 @@
-package refactor
+package refactor_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 func TestDetectRenameVariable(t *testing.T) {
@@ -22,10 +24,10 @@ func greet() {
 	fmt.Println(user)
 }
 `)
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	require.Len(t, got, 1)
-	r, ok := got[0].(RenameVariable)
+	r, ok := got[0].(refactor.RenameVariable)
 	require.True(t, ok)
 	require.Equal(t, "a.go", r.Path())
 	require.Equal(t, "greet", r.Function)
@@ -38,10 +40,10 @@ func TestDetectRenameParam(t *testing.T) {
 	t.Parallel()
 	before := []byte("package p\nfunc f(foo int) int { return foo + 1 }\n")
 	after := []byte("package p\nfunc f(bar int) int { return bar + 1 }\n")
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	require.Len(t, got, 1)
-	r, ok := got[0].(RenameVariable)
+	r, ok := got[0].(refactor.RenameVariable)
 	require.True(t, ok)
 	require.Equal(t, "foo", r.BeforeName)
 	require.Equal(t, "bar", r.AfterName)
@@ -51,7 +53,7 @@ func TestDetectRenameParam(t *testing.T) {
 func TestDetectNoRenameWhenIdentical(t *testing.T) {
 	t.Parallel()
 	src := []byte("package p\nfunc f() { x := 1; _ = x }\n")
-	got, err := Detect("a.go", src, src)
+	got, err := refactor.Detect("a.go", src, src)
 	require.NoError(t, err)
 	require.Empty(t, got)
 }
@@ -60,7 +62,7 @@ func TestDetectNoRenameOnTypeChange(t *testing.T) {
 	t.Parallel()
 	before := []byte("package p\nfunc f() { x := 1; _ = x }\n")
 	after := []byte("package p\nfunc f() { y := \"hi\"; _ = y }\n")
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	require.Empty(t, got)
 }
@@ -69,7 +71,7 @@ func TestDetectNoRenameWithMultipleEditedInitializers(t *testing.T) {
 	t.Parallel()
 	before := []byte("package p\nfunc f() int { x := 1; y := 2; return x + 10*y }\n")
 	after := []byte("package p\nfunc f() int { a := 3; b := 4; return b + 10*a }\n")
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	require.Empty(t, got)
 }
@@ -91,10 +93,10 @@ func f() {
 	fmt.Println("extra")
 }
 `)
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	require.Len(t, got, 1)
-	r, ok := got[0].(RenameVariable)
+	r, ok := got[0].(refactor.RenameVariable)
 	require.True(t, ok)
 	require.Equal(t, "x", r.BeforeName)
 	require.Equal(t, "y", r.AfterName)
