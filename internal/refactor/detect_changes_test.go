@@ -1,14 +1,16 @@
-package refactor
+package refactor_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 func TestDetectChangesMultiFile(t *testing.T) {
 	t.Parallel()
-	changes := []FileChange{
+	changes := []refactor.FileChange{
 		{
 			Path:   "a.go",
 			Before: []byte("package p\nfunc f() { x := 1; _ = x }\n"),
@@ -27,15 +29,15 @@ func g(a, b int) { s := a + b; fmt.Println(s) }
 		},
 		{Path: "README.md", Before: []byte("a"), After: []byte("b")},
 	}
-	got, err := DetectChanges(changes)
+	got, err := refactor.DetectChanges(changes)
 	require.NoError(t, err)
 	require.Len(t, got, 2)
-	kinds := map[Kind]int{}
+	kinds := map[refactor.Kind]int{}
 	for _, r := range got {
 		kinds[r.Kind()]++
 	}
-	require.Equal(t, 1, kinds[KindRenameVariable])
-	require.Equal(t, 1, kinds[KindExtractVariable])
+	require.Equal(t, 1, kinds[refactor.KindRenameVariable])
+	require.Equal(t, 1, kinds[refactor.KindExtractVariable])
 }
 
 func TestDetectChangesMixedInOneFile(t *testing.T) {
@@ -57,19 +59,19 @@ func f(a, b int) {
 	fmt.Println(sum)
 }
 `)
-	got, err := DetectChanges([]FileChange{{Path: "a.go", Before: before, After: after}})
+	got, err := refactor.DetectChanges([]refactor.FileChange{{Path: "a.go", Before: before, After: after}})
 	require.NoError(t, err)
 	var sawRename, sawExtract bool
 	for _, r := range got {
 		switch v := r.(type) {
-		case RenameVariable:
+		case refactor.RenameVariable:
 			if v.BeforeName != "foo" {
 				continue
 			}
 			if v.AfterName == "bar" {
 				sawRename = true
 			}
-		case ExtractVariable:
+		case refactor.ExtractVariable:
 			if v.VarName == "sum" {
 				sawExtract = true
 			}
@@ -81,7 +83,7 @@ func f(a, b int) {
 
 func TestDetectChangesParseErrorDoesNotBlockOthers(t *testing.T) {
 	t.Parallel()
-	changes := []FileChange{
+	changes := []refactor.FileChange{
 		{Path: "bad.go", Before: []byte("package p\nfunc f() {"), After: []byte("package p\nfunc f() {}")},
 		{
 			Path:   "good.go",
@@ -89,9 +91,9 @@ func TestDetectChangesParseErrorDoesNotBlockOthers(t *testing.T) {
 			After:  []byte("package p\nfunc f() { y := 1; _ = y }\n"),
 		},
 	}
-	got, err := DetectChanges(changes)
+	got, err := refactor.DetectChanges(changes)
 	require.Error(t, err)
 	require.Len(t, got, 1)
-	_, ok := got[0].(RenameVariable)
+	_, ok := got[0].(refactor.RenameVariable)
 	require.True(t, ok)
 }

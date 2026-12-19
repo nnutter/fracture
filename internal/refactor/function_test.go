@@ -1,9 +1,11 @@
-package refactor
+package refactor_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/nnutter/fracture/internal/refactor"
 )
 
 func TestDetectExtractFunction(t *testing.T) {
@@ -27,11 +29,11 @@ func bar() {
 	fmt.Println(a + b)
 }
 `)
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	found := false
 	for _, r := range got {
-		if e, ok := r.(ExtractFunction); ok {
+		if e, ok := r.(refactor.ExtractFunction); ok {
 			if e.SourceFunction != "foo" {
 				continue
 			}
@@ -66,11 +68,11 @@ func foo() {
 	fmt.Println(a + b)
 }
 `)
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	found := false
 	for _, r := range got {
-		if e, ok := r.(InlineFunction); ok {
+		if e, ok := r.(refactor.InlineFunction); ok {
 			if e.TargetFunction != "foo" {
 				continue
 			}
@@ -88,10 +90,10 @@ func TestDetectNoExtractForUnrelatedFunc(t *testing.T) {
 	t.Parallel()
 	before := []byte("package p\nfunc foo() {}\n")
 	after := []byte("package p\nfunc foo() {}\nfunc bar() int { return 42 }\n")
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	for _, r := range got {
-		_, isExtract := r.(ExtractFunction)
+		_, isExtract := r.(refactor.ExtractFunction)
 		require.False(t, isExtract, "unexpected extract: %v", r)
 	}
 }
@@ -114,10 +116,10 @@ func bar() {
 	println("there")
 }
 `)
-	got, err := Detect("a.go", before, after)
+	got, err := refactor.Detect("a.go", before, after)
 	require.NoError(t, err)
 	for _, r := range got {
-		_, isExtract := r.(ExtractFunction)
+		_, isExtract := r.(refactor.ExtractFunction)
 		require.False(t, isExtract, "duplicate without call should not report: %v", r)
 	}
 }
